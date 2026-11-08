@@ -84,6 +84,9 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
 
 Auto-signup also works: **Sign up** picks musician/client/recruiter and logs you straight in.
 
+## Phase 6 — Deploy & pilot
+See **docs/deploy.md** for the full checklist (Render: API + Postgres + static web, plus Railway/Fly alternatives), prod secrets/CORS, migrations-on-deploy, Sentry/uptime, and the 1-city pilot plan. The backend now aborts in `ENVIRONMENT=production` if `SECRET_KEY` or `CORS_ORIGINS` are still dev defaults. Privacy/Terms stubs are in `docs/privacy.md` + `docs/terms.md` (get a qualified RA 10173 review before launch).
+
 ## Tests
 
 ```powershell

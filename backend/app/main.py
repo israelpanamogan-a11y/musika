@@ -7,7 +7,22 @@ from app.core.errors import register_exception_handlers
 from app.routers import applications, auth, dashboard, gigs, health, invites, musicians, reviews
 
 
+def _maybe_init_sentry() -> None:
+    """Phase 6 monitoring: only when SENTRY_DSN is a real DSN."""
+    dsn = (settings.sentry_dsn or "").strip()
+    if not dsn:
+        return
+    try:
+        import sentry_sdk  # type: ignore
+        sentry_sdk.init(dsn=dsn, environment=settings.environment, traces_sample_rate=0.1)
+    except Exception:
+        # Never crash the API if Sentry is absent/misconfigured.
+        return
+
+
 def create_app() -> FastAPI:
+    settings.assert_production_sane()
+    _maybe_init_sentry()
     app = FastAPI(
         title="Musika API",
         version="0.1.0",
