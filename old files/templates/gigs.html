@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Find gigs{% endblock %}
+{% block content %}
+<div class="page-head row">
+  <div>
+    <div class="eyebrow">Open stages</div>
+    <h2>Find gigs</h2>
+    <p>Real opportunities. Clear budgets. No playing for "exposure".</p>
+  </div>
+  {% if me and me['role'] in ('client','recruiter') %}
+    <a class="btn" href="{{ url_for('post_gig') }}">Post a gig <span class="arr">↗</span></a>
+  {% endif %}
+</div>
+
+<form class="filters" method="get">
+  <input name="q" placeholder="Search title or description..." value="{{ q }}">
+  <input name="genre" placeholder="Genre" value="{{ genre }}">
+  <input name="location" placeholder="Location" value="{{ location }}">
+  <button class="btn small" type="submit">Filter <span class="arr">↗</span></button>
+</form>
+
+<div class="grid">
+{% for g in gigs %}
+  <div class="card">
+    <div class="detail-meta">
+      <span class="badge open">{{ g['status'] }}</span>
+      <span class="badge money">₱{{ g['budget'] }}</span>
+    </div>
+    <h3><a href="{{ url_for('gig_detail', gig_id=g['id']) }}">{{ g['title'] }}</a></h3>
+    <p>{{ g['genre_needed'] or 'Any genre' }} • {{ g['location'] or 'Anywhere' }} • {{ g['date'] or 'Flexible date' }}</p>
+    <p>{{ g['description'][:100] }}</p>
+    <p style="color:var(--muted-2);font-size:12.5px">By {{ g['client_name'] }} · Posted {{ g['created_at'][:10] }}</p>
+    <a class="btn small dark" href="{{ url_for('gig_detail', gig_id=g['id']) }}">View gig <span class="arr">↗</span></a>
+  </div>
+{% else %}
+  <div class="empty" style="grid-column:1/-1">No gigs found. <a href="/seed-demo">Load demo data</a> or clear your filters.</div>
+{% endfor %}
+</div>
+{% endblock %}

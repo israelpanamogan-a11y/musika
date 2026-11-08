@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ m['name'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="link-more" href="{{ url_for('musicians') }}">← Back to musicians</a>
+</div>
+
+<div class="card detail-hero" style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+  <div class="m-photo {{ ['g1','g2','g3','g4','g5'][m['id'] % 5] }}" style="width:180px;min-height:180px;border-radius:16px;flex-shrink:0">
+    <span class="avatar-txt">{{ m['name'][:1] }}</span>
+  </div>
+  <div style="flex:1;min-width:260px">
+    <div class="eyebrow">{{ m['available'] == 'yes' and 'Available for gigs' or 'Busy right now' }}</div>
+    <h2 style="font-size:clamp(26px,3.4vw,36px);letter-spacing:-.02em;margin:12px 0 4px">{{ m['name'] }} <span class="vbadge">✔</span></h2>
+    <div class="m-role" style="font-size:15px">{{ m['genre'] or 'Musician' }} · {{ m['location'] or 'Philippines' }}</div>
+    <div class="detail-meta" style="margin-top:14px">
+      <span class="badge money">From ₱{{ m['rate_min'] or 0 }} /hour</span>
+      <span class="badge {{ 'open' if m['available'] == 'yes' else '' }}">{{ m['available'] }}</span>
+    </div>
+    <p class="detail-desc">{{ m['bio'] }}</p>
+    {% if m['demo_link'] %}
+      <p class="detail-desc" style="margin-top:10px">Demo: <a href="{{ m['demo_link'] }}" target="_blank">{{ m['demo_link'] }}</a></p>
+    {% endif %}
+
+    {% if me and me['role'] in ('client','recruiter') %}
+    <form method="post" style="margin-top:20px">
+      <input type="hidden" name="kind" value="invite">
+      <label style="display:block;margin-bottom:6px;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)">Send recruitment invite</label>
+      <textarea name="message" rows="2" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text)" placeholder="Hi, we want you for..."></textarea>
+      <button class="btn small" type="submit" style="margin-top:12px">Send invite <span class="arr">↗</span></button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<h3 class="section-title">Reviews <span class="count">({{ reviews|length }})</span></h3>
+<div class="grid">
+  {% for r in reviews %}
+  <div class="card">
+    <b>{{ r['from_name'] }}</b>
+    <span style="color:var(--green);margin-left:6px">{{ '★' * r['rating'] }}{{ '☆' * (5 - r['rating']) }}</span>
+    <p>{{ r['comment'] }}</p>
+  </div>
+  {% else %}
+  <div class="empty" style="grid-column:1/-1">No reviews yet.</div>
+  {% endfor %}
+</div>
+
+{% if me %}
+<div class="form" style="margin-top:26px">
+  <h4 style="font-size:16px;margin-bottom:4px">Leave a review</h4>
+  <form method="post">
+    <input type="hidden" name="kind" value="review">
+    <label>Rating 1–5</label>
+    <input name="rating" type="number" min="1" max="5" value="5">
+    <label>Comment</label>
+    <textarea name="comment" rows="2" placeholder="How was working with them?"></textarea>
+    <button class="btn small dark" type="submit">Post review</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

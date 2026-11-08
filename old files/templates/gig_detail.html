@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ gig['title'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="link-more" href="{{ url_for('gigs') }}">← Back to gigs</a>
+</div>
+
+<div class="card detail-hero">
+  <div class="detail-meta">
+    <span class="badge open">{{ gig['status'] }}</span>
+    <span class="badge money">₱{{ gig['budget'] }}</span>
+    <span class="badge">{{ gig['genre_needed'] or 'Any genre' }}</span>
+  </div>
+  <h2 style="font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin-bottom:10px">{{ gig['title'] }}</h2>
+  <div class="gig-row" style="color:var(--muted)">
+    <svg class="icn" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+    {{ gig['date'] or 'Flexible date' }} &nbsp;·&nbsp; {{ gig['location'] or 'Anywhere' }} &nbsp;·&nbsp; By {{ gig['client_name'] }}
+  </div>
+  <p class="detail-desc" style="margin-top:14px">{{ gig['description'] }}</p>
+
+  {% if me and me['role']=='musician' and gig['status']=='open' %}
+    {% if already_applied %}
+      <p style="margin-top:18px"><span class="badge open">✔ You already applied</span> <a class="link-more" href="{{ url_for('dashboard') }}">Check your dashboard ↗</a></p>
+    {% else %}
+      <form method="post" style="margin-top:20px">
+        <div class="form" style="margin:0;max-width:100%;padding:22px">
+          <label>Message to client</label>
+          <textarea name="message" rows="3" placeholder="Hi, I'm available and would love to play this..."></textarea>
+          <label>Demo link (YouTube / SoundCloud)</label>
+          <input name="demo_link" placeholder="https://...">
+          <button class="btn" type="submit">Apply to this gig <span class="arr">↗</span></button>
+        </div>
+      </form>
+    {% endif %}
+  {% elif not me %}
+    <p style="margin-top:18px"><a class="btn small" href="{{ url_for('login') }}">Log in as a musician to apply <span class="arr">↗</span></a></p>
+  {% endif %}
+</div>
+
+{% if apps %}
+<h3 class="section-title">Applicants <span class="count">({{ apps|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Musician</th><th>Message</th><th>Status</th><th>Action</th></tr>
+  {% for a in apps %}
+  <tr>
+    <td>{{ a['musician_name'] }}</td>
+    <td>{{ a['message'] }}{% if a['demo_link'] %}<br><small>{{ a['demo_link'] }}</small>{% endif %}</td>
+    <td><span class="badge {{ a['status'] }}">{{ a['status'] }}</span></td>
+    <td>
+      {% if a['status']=='pending' %}
+        <span class="act-links">
+          <a href="/applications/{{a['id']}}/accepted">Accept</a>
+          <a class="no" href="/applications/{{a['id']}}/rejected">Reject</a>
+        </span>
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+{% endblock %}

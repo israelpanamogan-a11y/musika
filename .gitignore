@@ -1,0 +1,38 @@
+# Musika root .gitignore (Phase 5 repo hygiene)
+# Secrets — only .env.example is committed
+.env
+backend/.env
+old files/.env
+*.pem
+*.key
+
+# Python env + caches
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/.pytest_cache/
+*.egg-info/
+
+# Flutter build output
+frontend/build/
+frontend/.dart_tool/
+.dart_tool/
+build/
+.pub-cache/
+.pub/
+coverage/
+
+# Flutter / browser artifacts
+frontend/.flutter-plugins-dependencies
+frontend/.flutter-plugins
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local DB dumps/logs
+*.log

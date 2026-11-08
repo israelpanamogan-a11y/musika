@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Hire musicians{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">The people behind the sound</div>
+  <h2>Serious talent. Real connection.</h2>
+  <p>Book the talent for your next stage, session or release.</p>
+</div>
+
+<form class="filters" method="get">
+  <input name="q" placeholder="Name or keyword..." value="{{ q }}">
+  <input name="genre" placeholder="Genre" value="{{ genre }}">
+  <input name="location" placeholder="Location" value="{{ location }}">
+  <button class="btn small" type="submit">Search <span class="arr">↗</span></button>
+</form>
+
+<div class="m-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
+{% for m in musicians %}
+  <div class="m-card">
+    <a href="{{ url_for('musician_detail', user_id=m['id']) }}">
+      <div class="m-photo {{ ['g1','g2','g3','g4','g5'][loop.index0 % 5] }}">
+        <span class="chip-top {{ 'demand' if m['available'] == 'yes' else '' }}">{{ 'AVAILABLE' if m['available'] == 'yes' else 'BUSY NOW' }}</span>
+        <span class="avatar-txt">{{ m['name'][:1] }}</span>
+        <span class="m-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+      </div>
+    </a>
+    <div class="m-body">
+      <a class="m-name" href="{{ url_for('musician_detail', user_id=m['id']) }}">{{ m['name'] }} <span class="vbadge">✔</span></a>
+      <div class="m-role">{{ m['genre'] or 'Musician' }}</div>
+      <div class="m-meta">{{ (m['bio'] or '')[:60] }}{{ '…' if m['bio'] and m['bio']|length > 60 }}</div>
+      <div class="m-meta">{{ m['location'] or 'Philippines' }}</div>
+    </div>
+    <a class="m-rate" href="{{ url_for('musician_detail', user_id=m['id']) }}">
+      <span>From <b>₱{{ m['rate_min'] or 0 }}</b> /hour</span>
+      <span class="arr">↗</span>
+    </a>
+  </div>
+{% else %}
+  <div class="empty" style="grid-column:1/-1">No musicians found. <a href="/seed-demo">Load demo data</a> or clear your filters.</div>
+{% endfor %}
+</div>
+{% endblock %}

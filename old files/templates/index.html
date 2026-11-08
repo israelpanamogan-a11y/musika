@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow">Independent spirit. Endless possibilities.</div>
+    <h1>Good music.<br>Great people.<br><span class="accent">Find your mix.</span></h1>
+    <p class="hero-sub">Book the talent. Land the gig. Drop your next track.<br>The world sounds better when we make it together.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('musicians') }}">Find a musician <span class="arr">↗</span></a>
+      <a class="btn dark" href="{{ url_for('signup') }}">I'm a musician <span class="arr">↗</span></a>
+    </div>
+    <div class="social-proof">
+      <span class="stars">★★★★★</span>{{ total_mus }} artists · {{ total_gigs }} open gigs. One shared rhythm.
+    </div>
+  </div>
+
+  <div class="hero-card">
+    <div class="hc-bg g1"><div class="disc"></div></div>
+    <span class="hc-chip">MEET YOUR NEXT HEADLINER</span>
+    {% set feat = musicians[0] if musicians else None %}
+    {% if feat %}
+      <div class="hc-meta">
+        <div>
+          <div class="hc-name">{{ feat['name'] }}</div>
+          <div class="hc-role">{{ feat['genre'] or 'Independent artist' }} / {{ feat['location'] or 'PH' }}</div>
+        </div>
+        <a class="play-btn" href="{{ url_for('musician_detail', user_id=feat['id']) }}" title="View profile">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </a>
+      </div>
+    {% else %}
+      <div class="hc-meta">
+        <div>
+          <div class="hc-name">Your name here</div>
+          <div class="hc-role">Independent artist / Your city</div>
+        </div>
+        <a class="play-btn" href="{{ url_for('signup') }}" title="Join Musika">
+          <svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============ SEARCH ============ -->
+<form class="searchbar" method="get" action="{{ url_for('musicians') }}">
+  <div class="sb-field">
+    <svg class="icn" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <div style="flex:1">
+      <span class="sb-label">What's your sound?</span>
+      <input name="q" placeholder='Try "jazz pianist" or "wedding band"'>
+    </div>
+  </div>
+  <div class="sb-div"></div>
+  <div class="sb-field">
+    <svg class="icn" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <div style="flex:1">
+      <span class="sb-label">Where's the stage?</span>
+      <input name="location" placeholder="Manila, Cebu, anywhere">
+    </div>
+  </div>
+  <button class="btn" type="submit">Explore musicians <span class="arr">↗</span></button>
+</form>
+
+<!-- ============ CATEGORY STRIP ============ -->
+<div class="cat-strip">
+  <span class="cat-label">Find your people</span>
+  <a href="{{ url_for('musicians', genre='Vocal') }}">Vocalists <span class="arr">↗</span></a>
+  <a href="{{ url_for('musicians', genre='Guitar') }}">Guitarists <span class="arr">↗</span></a>
+  <a href="{{ url_for('musicians', genre='DJ') }}">DJs <span class="arr">↗</span></a>
+  <a href="{{ url_for('musicians', genre='Band') }}">Bands <span class="arr">↗</span></a>
+  <a href="{{ url_for('musicians', genre='Producer') }}">Producers <span class="arr">↗</span></a>
+  <a href="{{ url_for('musicians', genre='Session') }}">Session musicians <span class="arr">↗</span></a>
+</div>
+
+<!-- ============ MUSICIANS ============ -->
+<section class="section">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">The people behind the sound</div>
+      <h2 class="h2">Serious talent. Real connection.</h2>
+    </div>
+    <a class="link-more" href="{{ url_for('musicians') }}">Explore all musicians <span class="arr">↗</span></a>
+  </div>
+  <div class="pills" style="margin-bottom:26px">
+    <a class="pill active" href="{{ url_for('musicians') }}">For you</a>
+    <a class="pill" href="{{ url_for('musicians', genre='Jazz') }}">Jazz &amp; soul</a>
+    <a class="pill" href="{{ url_for('musicians', genre='Indie') }}">Indie &amp; alternative</a>
+    <a class="pill" href="{{ url_for('musicians', genre='Electronic') }}">Electronic</a>
+    <a class="pill" href="{{ url_for('musicians', genre='Pop') }}">Pop &amp; R&amp;B</a>
+  </div>
+
+  <div class="m-grid">
+    {% for m in musicians[:4] %}
+    <div class="m-card">
+      <a href="{{ url_for('musician_detail', user_id=m['id']) }}">
+        <div class="m-photo {{ ['g1','g2','g3','g4'][loop.index0 % 4] }}">
+          <span class="chip-top {{ 'demand' if m['available'] == 'yes' else '' }}">{{ 'IN DEMAND' if m['available'] == 'yes' else 'BUSY NOW' }}</span>
+          <span class="avatar-txt">{{ m['name'][:1] }}</span>
+          <span class="m-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        </div>
+      </a>
+      <div class="m-body">
+        <a class="m-name" href="{{ url_for('musician_detail', user_id=m['id']) }}">{{ m['name'] }} <span class="vbadge">✔</span></a>
+        <div class="m-role">{{ m['genre'] or 'Musician' }}</div>
+        <div class="m-meta">{{ m['location'] or 'Philippines' }}</div>
+      </div>
+      <a class="m-rate" href="{{ url_for('musician_detail', user_id=m['id']) }}">
+        <span>From <b>₱{{ m['rate_min'] or 0 }}</b> /hour</span>
+        <span class="arr">↗</span>
+      </a>
+    </div>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1">
+      No musicians yet. <a href="/seed-demo">Load demo data</a> or <a href="{{ url_for('signup') }}">join as a musician</a>.
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ GIGS (light band) ============ -->
+<div class="bleed">
+  <div class="gig-band">
+    <div class="band-inner">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Less hustle. More playing.</div>
+          <h2 class="h2">Your next stage is waiting.</h2>
+        </div>
+        <a class="link-more" href="{{ url_for('gigs') }}">Browse all gigs <span class="arr">↗</span></a>
+      </div>
+
+      <div class="gig-grid">
+        {% for g in gigs[:3] %}
+        <div class="gig-card {{ ['a1','a2','a3'][loop.index0 % 3] }}">
+          <div class="gig-top">
+            <span class="giga">{{ g['client_name'][:1] }}</span>
+            <span class="gig-client">{{ g['client_name'] }}</span>
+            <span class="gig-save"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
+          </div>
+          <a class="gig-title" href="{{ url_for('gig_detail', gig_id=g['id']) }}">{{ g['title'] }}</a>
+          <div class="gig-row">
+            <svg class="icn" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            {{ g['date'] or 'Flexible date' }}
+          </div>
+          <div class="gig-row">
+            <svg class="icn" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            {{ g['location'] or 'Remote' }}
+          </div>
+          <div class="tags">
+            {% for t in g['genre_needed'].split(',') if t.strip() %}
+              <span class="tag">{{ t.strip() }}</span>
+            {% endfor %}
+            <span class="tag">{{ 'Live performance' if g['date'] else 'Project' }}</span>
+          </div>
+          <div class="gig-bottom">
+            <div>
+              <div class="gig-price">₱{{ g['budget'] }}</div>
+              <div class="gig-posted">Posted {{ g['created_at'][:10] if g['created_at'] else 'today' }}</div>
+            </div>
+            <a class="gig-arrow" href="{{ url_for('gig_detail', gig_id=g['id']) }}">↗</a>
+          </div>
+        </div>
+        {% else %}
+        <div class="band-empty" style="grid-column:1/-1">
+          No gigs posted yet. <a href="/seed-demo">Load demo data</a> or <a href="{{ url_for('post_gig') }}">post the first gig</a>.
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="band-foot">
+        <span class="shield">
+          <svg class="icn" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z"/></svg>
+          Real opportunities. Clear budgets. No playing for "exposure".
+        </span>
+        <a href="{{ url_for('post_gig') if me and me['role'] in ('client','recruiter') else url_for('signup') }}">Looking for talent? Post a gig ↗</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DISCOVER MUSIC ============ -->
+<section class="section" id="discover">
+  <div class="section-head">
+    <div>
+      <div class="eyebrow">Fresh from the community</div>
+      <h2 class="h2">Your next favorite starts here.</h2>
+    </div>
+    <a class="link-more" href="{{ url_for('musicians') }}">Discover all music <span class="arr">↗</span></a>
+  </div>
+
+  <div class="track-grid">
+    {% for m in musicians[:4] %}
+    <div class="track-card">
+      <a href="{{ url_for('musician_detail', user_id=m['id']) }}">
+        <div class="tile {{ ['g2','g4','g5','g3'][loop.index0 % 4] }}">
+          <span class="avatar-txt">{{ m['name'][:1] }}</span>
+          <span class="m-play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+        </div>
+      </a>
+      <div class="t-eyebrow">
+        <span>{{ m['genre'] or 'Original' }}</span>
+        <span class="dur">LIVE</span>
+      </div>
+      <a class="t-title" href="{{ url_for('musician_detail', user_id=m['id']) }}">{{ m['name'] }}</a>
+      <div class="t-sub">
+        {% if m['demo_link'] %}<a href="{{ m['demo_link'] }}" target="_blank">Listen to demo ↗</a>{% else %}Independent artist{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty" style="grid-column:1/-1">
+      Nothing here yet. <a href="/seed-demo">Load demo data</a> to hear the community.
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="discover-note">
+    <span class="note-icn">
+      <svg class="icn" viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M9 18V6l11-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/></svg>
+    </span>
+    Made something worth hearing? Share your original music with a community that gets it.
+    <a class="btn small" href="{{ url_for('profile') }}">Publish a song <span class="arr">↗</span></a>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="cta">
+  <div>
+    <div class="cta-kicker">FOR THE LOVE OF MAKING MUSIC</div>
+    <h2>Find your people.<br>Make some noise.</h2>
+  </div>
+  <div class="cta-side">
+    From your first collaboration to your next big break. There's a place for you on Musika.
+    <br>
+    <a class="btn on-green" href="{{ url_for('signup') }}">Join the community <span class="arr" style="color:var(--green)">↗</span></a>
+    <br>
+    <small>Free to join. Built for independent artists.</small>
+  </div>
+</section>
+
+{% endblock %}

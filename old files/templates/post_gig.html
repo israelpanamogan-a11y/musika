@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Post a gig{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Less hustle. More playing.</div>
+  <h2>Post a gig</h2>
+  <p>Clear budgets get better applicants. Musicians see this within minutes.</p>
+</div>
+
+<div class="form">
+  <form method="post">
+    <label>Title</label>
+    <input name="title" required placeholder="Friday Night Acoustic Set">
+    <label>Genre needed</label>
+    <input name="genre_needed" placeholder="Acoustic, EDM, Pop...">
+    <label>Location</label>
+    <input name="location" required placeholder="Makati">
+    <label>Date</label>
+    <input name="date" type="date">
+    <label>Budget (₱)</label>
+    <input name="budget" type="number" value="5000">
+    <label>Description</label>
+    <textarea name="description" rows="4" placeholder="2-hour set, own guitar. PA provided."></textarea>
+    <button class="btn" type="submit">Publish gig <span class="arr">↗</span></button>
+  </form>
+</div>
+{% endblock %}

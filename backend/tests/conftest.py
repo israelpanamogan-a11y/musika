@@ -1,0 +1,87 @@
+"""Shared test harness: fresh schema per test on a dedicated musika_test database."""
+import os
+
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/musika_test"
+)
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-musika-at-least-32-bytes")
+os.environ.setdefault("AUTH_RATE_LIMIT", "60")
+os.environ.setdefault("AUTH_RATE_WINDOW", "60")
+
+from dataclasses import dataclass  # noqa: E402
+
+import asyncpg  # noqa: E402
+import pytest  # noqa: F401,E402
+import pytest_asyncio  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine  # noqa: E402
+
+import app.models  # noqa: F401,E402  (register every model on Base.metadata)
+import app.core.deps as _deps  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.core.deps import get_session  # noqa: E402
+from app.db.base import Base  # noqa: E402
+from app.main import create_app  # noqa: E402
+
+
+def _test_db_name() -> str:
+    return settings.database_url.rsplit("/", 1)[-1]
+
+
+def _admin_dsn() -> str:
+    base = settings.database_url.replace("+asyncpg", "").rsplit("/", 1)[0]
+    return base + "/postgres"
+
+
+def _test_dsn() -> str:
+    return settings.database_url.replace("+asyncpg", "")
+
+
+async def _prepare_database() -> None:
+    admin = await asyncpg.connect(dsn=_admin_dsn())
+    try:
+        exists = await admin.fetchval(
+            "SELECT 1 FROM pg_database WHERE datname = $1", _test_db_name()
+        )
+        if not exists:
+            await admin.execute(f'CREATE DATABASE "{_test_db_name()}"')
+    finally:
+        await admin.close()
+
+    db = await asyncpg.connect(dsn=_test_dsn())
+    try:
+        await db.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+    finally:
+        await db.close()
+
+
+@dataclass
+class Api:
+    client: AsyncClient
+    session_factory: async_sessionmaker[AsyncSession]
+
+
+@pytest_asyncio.fixture
+async def api():
+    _deps._RATE_BUCKETS.clear()
+    await _prepare_database()
+    engine = create_async_engine(settings.database_url)
+
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda sync_conn: Base.metadata.drop_all(sync_conn, checkfirst=True))
+        await conn.run_sync(lambda sync_conn: Base.metadata.create_all(sync_conn))
+
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    app = create_app()
+
+    async def override_get_session():
+        async with factory() as session:
+            yield session
+
+    app.dependency_overrides[get_session] = override_get_session
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield Api(client=client, session_factory=factory)
+
+    app.dependency_overrides.clear()
+    await engine.dispose()

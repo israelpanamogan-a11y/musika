@@ -1,0 +1,105 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'token_storage.dart';
+
+String apiBaseUrl() {
+  const fromEnv = String.fromEnvironment('API_BASE_URL');
+  if (fromEnv.isNotEmpty) return fromEnv;
+  return 'http://127.0.0.1:8000/api/v1';
+}
+
+class ApiException implements Exception {
+  final String message;
+  final String? code;
+  final int? statusCode;
+  ApiException(this.message, {this.code, this.statusCode});
+  @override
+  String toString() => message;
+}
+
+ApiException parseDioError(DioException e) {
+  final data = e.response?.data;
+  if (data is Map && data['detail'] != null) {
+    return ApiException(data['detail'].toString(), code: data['code']?.toString(), statusCode: e.response?.statusCode);
+  }
+  if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout) {
+    return ApiException(
+      'Can\'t reach the API. Is the backend running on ${apiBaseUrl()}?',
+      statusCode: e.response?.statusCode,
+    );
+  }
+  return ApiException('Something went wrong. Please try again.', statusCode: e.response?.statusCode);
+}
+
+final tokenStorageProvider = Provider<TokenStorage>((_) => TokenStorage());
+
+/// Auth interceptor: attaches the access token, and on 401 silently refreshes
+/// once then retries the original request.
+class AuthInterceptor extends Interceptor {
+  final Dio dio;
+  final TokenStorage storage;
+  bool _refreshing = false;
+
+  AuthInterceptor(this.dio, this.storage);
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final token = await storage.readAccess();
+    if (token != null && token.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final req = err.requestOptions;
+    final isAuthCall = req.path.contains('/auth/login') ||
+        req.path.contains('/auth/signup') ||
+        req.path.contains('/auth/refresh');
+    final alreadyRetried = req.extra['_retried'] == true;
+    if (err.response?.statusCode != 401 || isAuthCall || alreadyRetried || _refreshing) {
+      return handler.next(err);
+    }
+    final refresh = await storage.readRefresh();
+    if (refresh == null || refresh.isEmpty) {
+      return handler.next(err);
+    }
+    _refreshing = true;
+    try {
+      final res = await dio.post(
+        '/auth/refresh',
+        data: {'refresh_token': refresh},
+        options: Options(sendTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 10)),
+      );
+      final access = res.data['access_token'] as String;
+      final newRefresh = res.data['refresh_token'] as String;
+      await storage.saveTokens(access, newRefresh);
+      _refreshing = false;
+      req.headers['Authorization'] = 'Bearer $access';
+      req.extra['_retried'] = true;
+      final retried = await dio.fetch(req);
+      return handler.resolve(retried);
+    } on DioException catch (e) {
+      _refreshing = false;
+      return handler.next(e);
+    } catch (_) {
+      _refreshing = false;
+      return handler.next(err);
+    }
+  }
+}
+
+final dioProvider = Provider<Dio>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: apiBaseUrl(),
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+      headers: {'Content-Type': 'application/json'},
+    ),
+  );
+  dio.interceptors.add(AuthInterceptor(dio, ref.watch(tokenStorageProvider)));
+  return dio;
+});

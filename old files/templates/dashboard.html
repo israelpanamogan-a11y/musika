@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head row">
+  <div>
+    <div class="eyebrow">{{ me['role']|capitalize }} account</div>
+    <h2>{{ me['name'] }}</h2>
+    <p>{% if me['role']=='musician' %}Track your applications and invites.{% else %}Manage your gigs, applicants and invites.{% endif %}</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn small dark" href="{{ url_for('profile') }}">My profile</a>
+    {% if me['role']!='musician' %}<a class="btn small" href="{{ url_for('post_gig') }}">+ Post a gig <span class="arr">↗</span></a>{% endif %}
+  </div>
+</div>
+
+{% if me['role']=='musician' %}
+
+<h3 class="section-title">My applications <span class="count">({{ apps|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Gig</th><th>Status</th><th>Gig status</th></tr>
+  {% for a in apps %}
+  <tr>
+    <td>{{ a['gig_title'] }}</td>
+    <td><span class="badge {{ a['status'] }}">{{ a['status'] }}</span></td>
+    <td><span class="badge {{ a['gig_status'] }}">{{ a['gig_status'] }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">No applications yet. <a href="{{ url_for('gigs') }}">Find gigs ↗</a></td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<h3 class="section-title">Recruitment invites <span class="count">({{ invites|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>From</th><th>Message</th><th>Status</th></tr>
+  {% for i in invites %}
+  <tr>
+    <td>{{ i['recruiter_name'] }}</td>
+    <td>{{ i['message'] }}</td>
+    <td><span class="badge {{ 'open' if i['status']=='sent' else '' }}">{{ i['status'] }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">No invites yet. Complete your <a href="{{ url_for('profile') }}">profile ↗</a> to get discovered.</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+{% else %}
+
+<h3 class="section-title">My posted gigs <span class="count">({{ my_gigs|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Title</th><th>Budget</th><th>Status</th><th></th></tr>
+  {% for g in my_gigs %}
+  <tr>
+    <td><a href="{{ url_for('gig_detail', gig_id=g['id']) }}">{{ g['title'] }}</a></td>
+    <td>₱{{ g['budget'] }}</td>
+    <td><span class="badge {{ g['status'] }}">{{ g['status'] }}</span></td>
+    <td><a href="{{ url_for('gig_detail', gig_id=g['id']) }}">View applicants ↗</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No gigs posted yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<h3 class="section-title">Incoming applications <span class="count">({{ incoming|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Gig</th><th>Musician</th><th>Message</th><th>Status</th><th>Action</th></tr>
+  {% for a in incoming %}
+  <tr>
+    <td>{{ a['gig_title'] }}</td>
+    <td>{{ a['musician_name'] }}</td>
+    <td>{{ a['message'] }}</td>
+    <td><span class="badge {{ a['status'] }}">{{ a['status'] }}</span></td>
+    <td>
+      {% if a['status']=='pending' %}
+        <span class="act-links">
+          <a href="/applications/{{a['id']}}/accepted">Accept</a>
+          <a class="no" href="/applications/{{a['id']}}/rejected">Reject</a>
+        </span>
+      {% else %}—{% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No applications yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<h3 class="section-title">Invites sent <span class="count">({{ sent|length }})</span></h3>
+<div class="table-wrap">
+<table>
+  <tr><th>To</th><th>Message</th><th>Status</th></tr>
+  {% for s in sent %}
+  <tr>
+    <td>{{ s['musician_name'] }}</td>
+    <td>{{ s['message'] }}</td>
+    <td><span class="badge {{ 'open' if s['status']=='sent' else '' }}">{{ s['status'] }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="3">No invites sent. <a href="{{ url_for('musicians') }}">Find musicians ↗</a></td></tr>
+  {% endfor %}
+</table>
+</div>
+
+{% endif %}
+{% endblock %}

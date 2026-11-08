@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musika — {% block title %}Find your mix{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="logo" href="{{ url_for('index') }}">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <g fill="#35d97e">
+          <rect x="2"  y="10" width="2.6" height="4"  rx="1.3"/>
+          <rect x="6"  y="6"  width="2.6" height="12" rx="1.3"/>
+          <rect x="10" y="2"  width="2.6" height="18" rx="1.3"/>
+          <rect x="14" y="7"  width="2.6" height="10" rx="1.3"/>
+          <rect x="18" y="10" width="2.6" height="4"  rx="1.3"/>
+        </g>
+      </svg>
+      musika<span class="dot">.</span>
+    </a>
+    <div class="nav-center">
+      <a href="{{ url_for('musicians') }}">Hire musicians</a>
+      <a href="{{ url_for('gigs') }}">Find gigs</a>
+      <a href="{{ url_for('index') }}#discover">Discover music</a>
+    </div>
+    <div class="nav-side">
+      {% if me %}
+        <a class="side-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="nav-user" href="{{ url_for('profile') }}">{{ me['name'] }}</a>
+        <a class="side-link" href="{{ url_for('logout') }}">Log out</a>
+      {% else %}
+        <a class="side-link" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn small" href="{{ url_for('signup') }}">Join Musika</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}<div class="flash {{cat}}">{{ msg }}</div>{% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="foot-inner">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="{{ url_for('index') }}">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+            <g fill="#35d97e">
+              <rect x="2"  y="10" width="2.6" height="4"  rx="1.3"/>
+              <rect x="6"  y="6"  width="2.6" height="12" rx="1.3"/>
+              <rect x="10" y="2"  width="2.6" height="18" rx="1.3"/>
+              <rect x="14" y="7"  width="2.6" height="10" rx="1.3"/>
+              <rect x="18" y="10" width="2.6" height="4"  rx="1.3"/>
+            </g>
+          </svg>
+          musika<span class="dot">.</span>
+        </a>
+        <p>A home for people who make music. And the people who make it happen.</p>
+        <div class="socials">
+          <a href="#" title="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" title="YouTube"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.5 9.5v5l4.5-2.5z" fill="currentColor" stroke="none"/></svg></a>
+          <a href="#" title="TikTok"><svg viewBox="0 0 24 24"><path d="M14 4v9.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.6 2.6 2.3 4 5 4"/></svg></a>
+        </div>
+      </div>
+      <div class="foot-col">
+        <h4>Explore</h4>
+        <a href="{{ url_for('musicians') }}">Hire musicians</a>
+        <a href="{{ url_for('gigs') }}">Find gigs</a>
+        <a href="{{ url_for('index') }}#discover">Discover music</a>
+        <a href="{{ url_for('post_gig') }}">Post a gig</a>
+      </div>
+      <div class="foot-col">
+        <h4>For musicians</h4>
+        <a href="{{ url_for('signup') }}">Create your profile</a>
+        <a href="{{ url_for('gigs') }}">Find gigs</a>
+        <a href="{{ url_for('dashboard') }}">Your dashboard</a>
+        <a href="#">Artist resources</a>
+      </div>
+      <div class="foot-col">
+        <h4>Musika</h4>
+        <a href="#">Our story</a>
+        <a href="#">How it works</a>
+        <a href="#">Help &amp; support</a>
+        <a href="#">Get in touch</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Musika. All sounds welcome. · <a class="seed" href="/seed-demo">Load demo data</a></span>
+      <span><a href="#">Privacy policy</a><a href="#">Terms of service</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
