@@ -21,7 +21,18 @@ Roles: `musician` / `client` (venues, organisers) / `recruiter` (labels, produce
 - Flutter 3.x + Dart (https://docs.flutter.dev) — Chrome for `flutter run -d chrome`
 - Git (for the repo hygiene flow)
 
-## 5-step quickstart
+## Fastest way to run it
+
+Two double-clickable scripts. The first one creates the venv and installs everything on first run.
+
+```powershell
+run_backend.cmd     # API  -> http://127.0.0.1:8001/docs
+run_frontend.cmd    # Web  -> http://127.0.0.1:3000  (opens Chrome)
+```
+
+Run them in **two separate windows**. Login with `luna@musika.ph` / `password123`.
+
+## Manual quickstart
 
 ### 1 — Backend: venv, deps, env
 ```powershell
