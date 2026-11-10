@@ -21,7 +21,17 @@ class ConsoleEmailSender(EmailSender):
     """Default: log the email. Safe default — never sends to real inboxes."""
 
     def send(self, to: str, subject: str, body: str) -> bool:
-        logger.warning("EMAIL (console sender) to=%s subject=%s\n%s", to, subject, body)
+        # Keep the log line ASCII-safe: container log handlers may use cp1252.
+        logger.warning("EMAIL (console sender) to=%s subject=%s", to, subject)
+        # Windows consoles default to cp1252 and mangle "—" / "·". Force UTF-8 so
+        # reset links print cleanly.
+        try:
+            import sys
+
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
         print(f"\n{'=' * 70}\n[EMAIL] to: {to}\n[EMAIL] subject: {subject}\n{'-' * 70}\n{body}\n{'=' * 70}\n")
         return True
 
