@@ -36,3 +36,6 @@ Thumbs.db
 
 # Local DB dumps/logs
 *.log
+
+# Submission packaging output
+dist/

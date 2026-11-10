@@ -1,7 +1,21 @@
-# Musika — Lean Canvas
+# Background business concept (hypothetical)
+
+> **This is not part of the implemented system.** The lean canvas below is the
+> *background concept* that motivated the project — the problem framing used in
+> Chapter 1 of the paper. It is included to show where the requirements came
+> from.
+>
+> **Nothing in the revenue column is implemented.** There is no payment
+> handling, no commission, no subscription tier, and no featured-listing
+> feature in this system. The system does not handle money in any form. These
+> are *proposed* ideas only, and they are listed as future work in
+> `docs/future-work/`.
+>
+> The implemented feature set is exactly the scope in the project plan: gigs,
+> applications, invites, reviews, musician directory, and role dashboards.
 
 *Aligned to the Wadhwani Ignite Lean Canvas format (9 blocks) from your ITE_17 modules.
-Tagline: **Good music. Great people. Find your mix.** Currency: PHP.
+Hypothetical tagline: **Good music. Great people. Find your mix.** Currency: PHP.*
 
 | 1. Problem | 2. Customer Segments |
 | --- | --- |
@@ -11,14 +25,14 @@ Tagline: **Good music. Great people. Find your mix.** Currency: PHP.
 | --- | --- |
 | One app to get **booked, recruited and stay visible** — honest rates in ₱, verified reviews, no middleman. | 1) Gig board with filters + applications (accept/reject; auto-book on accept) 2) Recruitment invites musicians can accept/decline 3) Musician directory with availability, rates, reviews, demo links 4) Role dashboard for both sides 5) Later: publish songs, tips, insights |
 
-| 5. Channels | 6. Revenue Streams |
+| 5. Channels | 6. Revenue Streams — *proposed, not implemented* |
 | --- | --- |
-| TikTok/IG reels of booked gigs · Messenger/FB music groups · campus & barangay music orgs · QR posters at venues · Web-first (Flutter web, mobile-friendly; native app later) | 1) 10% commission per gig booked 2) Freemium Pro (priority rank, unlimited applications) 3) Featured gigs/artists 4) Later: fan tips cut, premium monetization guides |
+| TikTok/IG reels of booked gigs · Messenger/FB music groups · campus & barangay music orgs · QR posters at venues · Web-first (Flutter web, mobile-friendly; native app later) | *Hypothetical only:* 1) 10% commission per gig booked 2) Freemium Pro (priority rank, unlimited applications) 3) Featured gigs/artists 4) Later: fan tips cut, premium monetization guides |
 
 | 7. Cost Structure | 8. Key Metrics |
 | --- | --- |
-| Hosting (API + Postgres + CDN), stream-hosting reserve, marketing & promo cutbacks, support/ops, dev time | Musicians onboarded/wk · applications→booked conversion · repeat bookings per musician/mo · gigs filled rate · invites→accepted rate · 30-day retention |
+| *Hypothetical:* hosting (API + Postgres + CDN), stream-hosting reserve, marketing & promo cutbacks, support/ops, dev time | *For the academic project, success is measured differently:* features working as specified · automated tests passing · documentation complete · successful demonstration and defense |
 
 | 9. Unfair Advantage |
 | --- |
-| Hyperlocal PH niche (OPM, peso-native pricing) · verified ratings data growing a two-sided network effect · direct venue/label relationships from early pilot · founder is close to the community |
+| *Hypothetical:* hyperlocal PH niche (OPM, peso-native pricing) · verified ratings data growing a two-sided network effect · direct venue/label relationships · developer is close to the community |

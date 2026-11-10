@@ -1,0 +1,161 @@
+# Musika — Test report
+
+This report records the automated verification performed on the system, plus
+the manual evaluation results. It is the evidence behind the claims in Chapter
+4 (Results) of the paper.
+
+**Tested build:** commit `main`, 11 November 2026
+**Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
+(Dart 3.13) · API on `http://127.0.0.1:8001` · database `musika_api`
+
+---
+
+## 1. Summary
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Backend unit + integration | `pytest -q` | **61 passed**, 0 failed |
+| Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
+| Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
+| Frontend widget tests | `flutter test` | **8 passed**, 0 failed |
+| Frontend static analysis | `flutter analyze` | **No issues found** |
+| Manual test cases | see `docs/manual-test-cases.md` | **20 / 20 passed** |
+
+**Total automated checks: 99** (61 + 21 + 9 + 8), plus 20 manual cases.
+
+---
+
+## 2. Backend test suite
+
+`pytest -q` — 61 passed in 68.83s. The suite creates and resets a dedicated
+`musika_test` database for every test, so it never touches demo data.
+
+| Test file | Tests | What it covers |
+| --- | --- | --- |
+| `test_auth.py` | 7 | Sign-up for each role, duplicate email, password length, unknown role, wrong password, login → me → refresh → logout flow, token type confusion |
+| `test_auth_hardening.py` | 12 | Refresh-token version checking, logout revoking every session, idempotent logout, forgot-password not revealing account existence, reset-token single use, a new request invalidating the old token, reset revoking live sessions, short-password and unknown-token rejection, token stored hashed |
+| `test_applications.py` | 6 | Apply, duplicate apply blocked, owner sees applicants, non-owner blocked, accept books the gig and rejects the others, withdraw, double-accept rejected, accept after cancel rejected |
+| `test_gigs.py` | 6 | Public board and filters, detail and 404, create permissions, edit only by owner and only while open, cancel rejecting pending applications, complete only when booked |
+| `test_musicians.py` | 6 | Directory listing and filters, detail, 404, musician-only profile endpoint, profile update permissions |
+| `test_invites.py` | 3 | Invite creation, duplicate pending invite, self-invite, non-musician target, accept and decline, only the invited musician may respond |
+| `test_reviews.py` | 2 | Reviews from both sides after completion, rating recalculated, review before completion blocked, unrelated user blocked, duplicate review blocked, rating range enforced |
+| `test_dashboard.py` | 3 | Role-specific dashboard counts for musician, client and recruiter, unauthenticated access blocked |
+| `test_permissions.py` | 2 | Non-owner cannot reject an application; wrong musician cannot decline an invite |
+| `test_rate_limits.py` | 4 | Write limits trip on post-gig and apply, the limit is per user rather than per IP, error envelope shape |
+| `test_database_url.py` | 9 | Managed-Postgres URLs (`?sslmode=require`, `?channel_binding=…`) are translated for asyncpg, and local URLs are left untouched |
+| `test_health.py` | 1 | `/health` reports the database as connected |
+
+### What the suite is deliberately checking
+
+The point of most of these tests is not that a feature returns 200 — it is
+that a **rule is enforced on the server**. Each of these has at least one test
+that calls the API directly and asserts the refusal:
+
+| Rule | Test that proves it |
+| --- | --- |
+| Only the gig owner may accept | `test_accept_forbidden_for_non_owner` |
+| A gig cannot be double-booked | `test_accept_double_accept_and_after_cancel` |
+| Only musicians may apply | `test_apply_happy_and_rules` |
+| No duplicate applications | `test_apply_happy_and_rules` |
+| Reviews only after completion, by participants only | `test_review_rules` |
+| No self-invites, no duplicate pending invites | `test_invite_happy_and_rules` |
+| Logout revokes sessions | `test_logout_revokes_all_refresh_tokens` |
+| Reset tokens are single-use and hashed | `test_reset_token_is_single_use`, `test_stored_reset_token_is_hashed` |
+
+---
+
+## 3. End-to-end acceptance scripts
+
+These run against a **live** API and a seeded database, so they exercise the
+whole stack over HTTP rather than calling functions.
+
+### `scripts/acceptance.py` — 21 / 21 passed
+
+Walks the complete marketplace loop and checks the guards around it:
+
+health · login for three roles · public gig board · post a gig · apply ·
+duplicate apply blocked · accept → gig booked · other applicants auto-rejected ·
+complete → review from both sides → rating updated · invite sent · duplicate
+invite blocked · invite accepted · non-owner cannot see applicants · musician
+cannot post gigs · anonymous dashboard blocked · all three dashboards load ·
+withdraw an application.
+
+### `scripts/acceptance_auth.py` — 9 / 9 passed
+
+login works · logout returns 200 · refresh token revoked after logout · access
+token still valid until it expires · forgot-password returns 202 · unknown
+email also returns 202 (no account enumeration) · reset token stored as a
+64-character hash · invalid reset token rejected · short password rejected.
+
+---
+
+## 4. Frontend tests
+
+`flutter test` — 8 passed. `flutter analyze` — no issues found.
+
+| Test | What it covers |
+| --- | --- |
+| `formatPeso uses ₱ everywhere` | Currency formatting never shows a bare number |
+| `login renders fields and friendly error` | The form renders and a rejected login shows the server's message rather than a generic failure |
+| `signup has role picker` | All three roles are selectable |
+| `gig detail loads with fake API` | The gig detail screen renders from an API response and shows the apply form to a musician |
+| `forgot password screen asks for an email and confirms` | The request is sent and the neutral confirmation is displayed |
+| `reset password screen validates matching passwords` | Mismatched passwords are rejected client-side |
+| `status chips render` | Status labels render in their expected states |
+| `MusikaApp boots to home` | The application starts and the home route renders |
+
+**Visual regression baselines.** `frontend/tool/render_preview.dart` renders
+the homepage, header, footer, gig board and login screens to PNG baselines in
+`frontend/tool/preview/`. These are kept outside `test/` so they do not run in
+the normal test pass, and are regenerated with
+`flutter test tool/render_preview.dart --update-goldens` after a design
+change.
+
+---
+
+## 5. Manual test cases
+
+20 cases covering the core workflow and each business rule were executed
+against the running system. **All 20 passed.** The full table with steps,
+expected results, actual results and the pass/fail column is in
+`docs/manual-test-cases.md`.
+
+---
+
+## 6. Usability test
+
+*To be completed by the student.* The procedure, the three participant tasks,
+the 10-item SUS questionnaire and the scoring formula are provided as a
+template in `docs/manual-test-cases.md`.
+
+**Target:** at least 90 % task completion across 5–10 classmates using the
+seeded demo accounts. Because the participants use fictional data only, no
+personal information is collected.
+
+---
+
+## 7. Requirements coverage
+
+| Specific objective (project plan §3) | Verified by |
+| --- | --- |
+| Secure registration and login for three roles | `test_auth.py` (7), `acceptance.py` |
+| Searchable gig board and musician directory | `test_gigs.py`, `test_musicians.py` |
+| Accepting one applicant books the gig and rejects the others in one transaction | `test_applications.py`, `acceptance.py`, TC-04 |
+| Recruiters can send invites that musicians accept or decline | `test_invites.py`, `acceptance.py`, TC-08 |
+| Participants review each other after completion and the average rating updates | `test_reviews.py`, `acceptance.py`, TC-07 |
+| A dashboard for each role | `test_dashboard.py` |
+| Verified with automated tests and a classroom usability test | this report; usability test pending |
+
+---
+
+## 8. Known limitations of the test suite
+
+- The acceptance scripts need a running API and a seeded database; they are
+  not part of `pytest` because they test over HTTP rather than in-process.
+- The rate limiter is per-process, so the limiter tests assert behaviour within
+  one process rather than across a distributed deployment.
+- There is no load or performance testing. The system is designed for the
+  scale of a classroom demonstration, not production traffic.
+- There is no automated browser (end-to-end UI) test; the frontend tests are
+  widget-level, and the interface is verified by the manual cases and the
+  visual baselines.

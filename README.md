@@ -1,36 +1,96 @@
-# Musika — Good music. Great people. Find your mix.
+# Musika — Gig-Matching System for Local Musicians
 
-Musika is a marketplace for Filipino musicians. Musicians find gigs, venues (clients) post them, and recruiters invite talent. All prices are in Philippine pesos (₱). MVP: FastAPI + PostgreSQL backend, Flutter **web** frontend (mobile-friendly, desktop-ready).
+**An academic prototype.** Musika is a web-based system where musicians,
+venues (clients), and recruiters connect around gigs. A client posts a gig,
+musicians apply, the client accepts one applicant, and after the performance
+both sides leave a review. Recruiters can also invite musicians directly.
 
-Tagline: **Good music. Great people. Find your mix.**
+| | |
+| --- | --- |
+| **Project title** | Musika: Gig-Matching System for Local Musicians |
+| **Course** | *[Course code and title — fill in]* |
+| **School** | *[School / department — fill in]* |
+| **Adviser** | *[Adviser's name — fill in]* |
+| **Author(s)** | *[Your name(s) — fill in]* |
+| **School year** | *[e.g. 2026–2027]* |
+| **Date** | November 10, 2026 |
 
-## What you can do in the MVP (Finish line A: Phases 2–5)
+> **Academic use notice.** This is a school project, not a service. All data is
+> fictional seed data, no real personal information should be entered, and no
+> real money is handled. See `docs/academic-use-notice.md`.
 
-1. **Post a gig** as a client/recruiter.
-2. **Apply** as a musician with a message + demo link.
-3. **Accept** as the gig owner — the gig auto-books and other pending applicants are rejected (single DB transaction, `SELECT … FOR UPDATE`).
-4. **Complete** the gig, then **review** each other. The musician's average rating updates.
-5. **Invite** a musician as a recruiter; the musician accepts or declines.
+---
 
-Roles: `musician` / `client` (venues, organisers) / `recruiter` (labels, producers).
+## Scope
+
+**In scope**
+
+- User accounts with three roles, JWT login with refresh tokens, logout that
+  revokes sessions, and single-use password reset
+- Musician profiles: genres, bio, minimum rate in pesos, availability, demo link
+- Gigs: post, edit, cancel, complete, with filters
+- Applications: apply, withdraw, accept, reject
+- Invites: send, accept, decline
+- Reviews: 1–5 rating and comment, only after a gig is completed
+- Role-based dashboards
+- Flutter web front end (mobile-friendly) and FastAPI + PostgreSQL back end
+- Seed data, automated tests, and documentation
+
+**Out of scope (limitations)**
+
+- Real payments, commissions, subscriptions
+- Public hosting, custom domain, real users
+- Messaging, notifications, profile photos, audio or video upload
+- Identity verification of musicians or venues
+- Legal review for the Data Privacy Act (not needed because no real data is collected)
+- Native Android/iOS apps
+
+## Roles and what each can do
+
+| Role | Who they represent | What they can do |
+| --- | --- | --- |
+| **Musician** | Solo artists, bands, session players | Edit profile, browse gigs, apply with a message and demo link, withdraw, accept or decline invites, review the client |
+| **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician |
+| **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses |
+
+## The core loop
+
+1. A **client** posts a gig (title, genre, location, date, budget in ₱).
+2. A **musician** applies with a message and an optional demo link.
+3. The **client** accepts one applicant → the gig becomes **booked** and every
+   other pending application is **rejected**, in a single database transaction.
+4. The client marks the gig **complete**.
+5. Both sides leave a **review** (1–5 stars + comment); the musician's average
+   rating updates.
+
+A **recruiter** can also invite a musician directly, and the musician accepts
+or declines.
+
+---
 
 ## Prerequisites
 
 - Python 3.12+ (`py -3.12` on Windows)
 - PostgreSQL 16+ (local `postgres` user on `localhost:5432`)
 - Flutter 3.x + Dart (https://docs.flutter.dev) — Chrome for `flutter run -d chrome`
-- Git (for the repo hygiene flow)
+- Git
 
 ## Fastest way to run it
 
-Two double-clickable scripts. The first one creates the venv and installs everything on first run.
+Two double-clickable scripts. The first one creates the venv and installs
+everything on first run.
 
 ```powershell
 run_backend.cmd     # API  -> http://127.0.0.1:8001/docs
 run_frontend.cmd    # Web  -> http://127.0.0.1:3000  (opens Chrome)
 ```
 
-Run them in **two separate windows**. Login with `luna@musika.ph` / `password123`.
+Run them in **two separate windows**. Log in with `luna@musika.ph` /
+`password123`.
+
+> **Ports:** Musika uses **8001** for the API and **3000** for the Flutter web
+> dev server, because another project on this machine already owns port 8000.
+> Change both if you prefer.
 
 ## Manual quickstart
 
@@ -50,7 +110,7 @@ alembic upgrade head
 python -m app.seed
 # Seed: 8 musicians, 2 clients, 2 recruiters, 6 gigs, applications, invites, reviews
 ```
-To reseed from scratch: `python -m app.seed --force`
+Reseed from scratch at any time: `python -m app.seed --force`
 
 ### 3 — Backend: run the API
 ```powershell
@@ -59,21 +119,11 @@ uvicorn app.main:app --reload --port 8001
 - API docs: http://127.0.0.1:8001/docs
 - Health: http://127.0.0.1:8001/health
 
-> **Ports:** Musika uses **8001** for the API and **3000** for the Flutter web dev server, because
-> the CabaGo backend on this machine already owns port 8000. (`run_backend.cmd` / `run_frontend.cmd`
-> already use these.) Change both if you prefer.
-
-Docker (Postgres 16, port 5433 on host):
+Docker (Postgres 16, host port 5433) — optional:
 ```powershell
 docker compose up --build
 docker compose exec api alembic upgrade head
 docker compose exec api python -m app.seed
-```
-
-Production build (self-hosted, no CDN — see `docs/deploy.md`):
-```powershell
-cd frontend
-flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://<your-api-domain>/api/v1
 ```
 
 ### 4 — Frontend: deps + run in Chrome
@@ -82,49 +132,48 @@ cd ..\frontend
 flutter pub get
 flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
 ```
-Or just run `run_backend.cmd` and `run_frontend.cmd` from the project root — they use these settings.
+Or just run `run_backend.cmd` and `run_frontend.cmd` from the project root.
 
-### 5 — Try the loop (3 tabs/accounts)
+### 5 — Try the loop (3 tabs / accounts)
 1. Log in as `sunset@bar.ph` (client) → Post a gig.
 2. Log in as `luna@musika.ph` (musician) → Find it → Apply.
-3. Back as client → View applicants → Accept (gig becomes **booked**).
+3. Back as client → View applicants → Accept (the gig becomes **booked**).
 4. Mark complete → both leave a review.
-5. Log in as `star@label.ph` (recruiter) → Musicians → Invite → musician accepts in Invites.
+5. Log in as `star@label.ph` (recruiter) → Musicians → Invite → the musician accepts in Invites.
 
-## Demo logins (password for all: `password123`)
+## Demo accounts (password for all: `password123`)
 
-| Email | Role |
-| --- | --- |
-| `luna@musika.ph` | musician (Luna Acoustic) |
-| `kiko@musika.ph` | musician (DJ Kiko Beats) |
-| `marco@musika.ph` | musician (Marco Mendoza) |
-| `aria@musika.ph` | musician (Aria Santos) |
-| `sunset@bar.ph` | client (Sunset Bar) |
-| `club@cebubeats.ph` | client (Cebu Beats Club) |
-| `star@label.ph` | recruiter (Star Label PH) |
-| `opm@records.ph` | recruiter (OPM Records) |
+| Email | Role | Name |
+| --- | --- | --- |
+| `luna@musika.ph` | musician | Luna Acoustic |
+| `kiko@musika.ph` | musician | DJ Kiko Beats |
+| `marco@musika.ph` | musician | Marco Mendoza |
+| `aria@musika.ph` | musician | Aria Santos |
+| `sunset@bar.ph` | client | Sunset Bar |
+| `club@cebubeats.ph` | client | Cebu Beats Club |
+| `star@label.ph` | recruiter | Star Label PH |
+| `opm@records.ph` | recruiter | OPM Records |
 
-Auto-signup also works: **Sign up** picks musician/client/recruiter and logs you straight in.
+Sign-up also works: **Sign up** picks musician/client/recruiter and logs you in.
 
-## Phase 6 — Deploy & pilot
-See **docs/deploy.md** for the full checklist (Render: API + Postgres + static web, plus Railway/Fly alternatives), prod secrets/CORS, migrations-on-deploy, Sentry/uptime, and the 1-city pilot plan. The backend now aborts in `ENVIRONMENT=production` if `SECRET_KEY` or `CORS_ORIGINS` are still dev defaults. Privacy/Terms stubs are in `docs/privacy.md` + `docs/terms.md` (get a qualified RA 10173 review before launch).
+---
 
-## Tests
+## Testing
 
 ```powershell
-# Backend (needs Postgres; auto-creates musika_test)
+# Backend (needs PostgreSQL; auto-creates and resets a musika_test database)
 cd backend
 .venv\Scripts\activate
 pytest -q
-# Expected: 52 passed (auth, auth hardening, health, musicians, gigs, applications, invites, reviews, dashboard, rate limits)
+# Expected: 61 passed
 
-# End-to-end acceptance (API must be running + seeded)
+# End-to-end acceptance (the API must be running and seeded)
 python scripts/acceptance.py
 # Expected: ACCEPTANCE: 21/21 passed
 python scripts/acceptance_auth.py
-# Expected: PHASE 6 AUTH ACCEPTANCE: 9/9 passed
+# Expected: AUTH ACCEPTANCE: 9/9 passed
 
-# Frontend (widget tests for login/signup/gig detail; counter demo is gone)
+# Frontend widget tests
 cd ..\frontend
 flutter analyze
 flutter test
@@ -134,10 +183,8 @@ flutter test
 flutter test tool/render_preview.dart --update-goldens
 ```
 
-Web build:
-```powershell
-flutter build web --release
-```
+Results and analysis are in `docs/test-report.md`. Manual test cases are in
+`docs/manual-test-cases.md`.
 
 ## Project structure
 
@@ -145,15 +192,28 @@ flutter build web --release
 | --- | --- |
 | `backend/app/routers/` | FastAPI routers in the style of `auth.py` — musicians, gigs, applications, invites, reviews, dashboard |
 | `backend/app/schemas/` | Pydantic request/response models; lists return `{items, total, limit, offset}` |
-| `backend/app/models/` | SQLAlchemy models: users, musician_profiles, gigs, applications, invites, reviews |
-| `backend/alembic/` | Migration `0001_initial` (native enums, trigram + genre indexes) |
-| `backend/tests/` | Pytest suite, self-resetting `musika_test` DB |
-| `frontend/lib/core/` | Theme (Musika brand from old CSS), Dio API client + 401 refresh, token storage, router, shared widgets |
-| `frontend/lib/features/` | Screens: home, gigs, musicians, dashboard, profile, applications, invites, reviews |
+| `backend/app/models/` | SQLAlchemy models: users, musician_profiles, gigs, applications, invites, reviews, password_reset_tokens |
+| `backend/alembic/` | Migrations `0001_initial` (native enums, trigram + genre indexes) and `0002_auth_hardening` |
+| `backend/scripts/` | End-to-end acceptance scripts run against a live API |
+| `backend/tests/` | Pytest suite, self-resetting `musika_test` database |
+| `frontend/lib/core/` | Theme, Dio API client with 401 refresh, token storage, router, shared widgets |
+| `frontend/lib/features/` | Screens: home, gigs, musicians, dashboard, profile, applications, invites, reviews, songs |
 | `frontend/assets/fonts/` | Inter variable font (bundled — no CDN dependency) |
-| `frontend/tool/` | Visual-regression renderer (`render_preview.dart`) — see `docs/design-system.md` |
-| `docs/` | `lean-canvas.md`, `design-system.md`, regenerated `openapi.json` |
-| `old files/` | Archived Flask prototype (behavior reference only) |
+| `frontend/tool/` | Visual-regression renderer — see `docs/design-system.md` |
+| `docs/` | `diagrams.md`, `manual-test-cases.md`, `test-report.md`, `user-manual.md`, `design-system.md`, `academic-use-notice.md`, `lean-canvas.md`, `openapi.json` |
+| `docs/future-work/` | Deployment and launch work that is **not** part of this project |
+| `old files/` | **Prototype v1 (archived)** — the original Flask prototype, kept as evidence of the first iteration |
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Front end | Flutter (web), Riverpod for state, go_router for navigation, Dio for HTTP |
+| Back end | Python 3.12, FastAPI, SQLAlchemy 2 (async), Pydantic |
+| Database | PostgreSQL 16 with Alembic migrations |
+| Security | bcrypt password hashing, JWT access and refresh tokens, per-user write rate limits |
+| Testing | pytest, a scripted end-to-end acceptance check, Flutter widget tests |
+| Tools | Git, Docker Compose (optional), OpenAPI docs at `/docs` |
 
 ## API map (all under `/api/v1`)
 
@@ -164,9 +224,19 @@ flutter build web --release
 - `POST /invites`, `GET /invites/mine`, `POST /invites/{id}/accept|decline`
 - `POST /gigs/{id}/reviews`, `GET /dashboard`, plus `POST /auth/*` and `GET /health`
 
-See `docs/openapi.json` (regenerated) and http://127.0.0.1:8001/docs.
+Full specification: `docs/openapi.json`, or the live page at
+http://127.0.0.1:8001/docs.
 
-Key server-side rules (never UI-only): only the gig owner edits/views applicants/accepts; only musicians apply (not to own gigs or non-open gigs); accept is one transaction with a row lock (no double-book); reviews only after completion by participants; no self-invites; no duplicate pending invites; logout revokes all refresh tokens; password reset tokens are single-use and stored hashed.
+## Key business rules (enforced on the server, never only in the interface)
+
+- Only the gig owner can edit a gig, view applicants, and accept.
+- Only musicians can apply — and not to their own gigs or to gigs that are not open.
+- Accepting locks the gig row, books the gig, and rejects the other pending
+  applicants in one transaction, so a gig cannot be double-booked.
+- Reviews are allowed only after completion, and only between participants.
+- No self-invites and no duplicate pending invites.
+- Logout revokes every refresh token for the account; password reset tokens are
+  single-use and stored hashed.
 
 ## Troubleshooting
 
@@ -176,26 +246,63 @@ Key server-side rules (never UI-only): only the gig owner edits/views applicants
 | `database "musika_api" does not exist` | Create it (`CREATE DATABASE musika_api;`) then `alembic upgrade head`. |
 | `Could not connect to the API` in the browser | Backend not running, or open `http://127.0.0.1:8001/health` first. Check `--dart-define=API_BASE_URL`. |
 | Flutter web shows white page | Run `flutter clean; flutter pub get`, then `flutter run -d chrome --web-port 3000`. |
-| `Rate limited (429)` in tests | Rate buckets reset per test via `conftest.py` (`_RATE_BUCKETS.clear()`). In prod the limiter is in-memory (see Phase 6 notes). |
-| Tests fail to create `musika_test` | Ensure Postgres is up; tests create the DB as `postgres`. Confirm `DATABASE_URL` in `backend/.env` / `DATABASE_URL` env. |
-| Port 8000 busy / wrong app responds | **8000 belongs to CabaGo.** Musika uses 8001 (API) and 3000 (web). Check with `Get-NetTCPConnection -LocalPort 8000`. |
-| Password reset link points at the wrong place | Set `PUBLIC_WEB_URL` in `backend/.env` to your frontend URL (local: `http://127.0.0.1:3000`). |
+| `Rate limited (429)` | Rate buckets reset per test via `conftest.py`. In normal use the write limits are generous (10–20 per hour per user). |
+| Tests fail to create `musika_test` | Ensure PostgreSQL is up; tests create the database as `postgres`. |
+| Port 8000 busy / wrong app responds | **8000 belongs to another project.** Musika uses 8001 (API) and 3000 (web). |
+| Password reset link points at the wrong place | Set `PUBLIC_WEB_URL` in `backend/.env` to your frontend URL (local: `http://127.0.0.1:3000`). The email is printed in the API terminal. |
 
-## Repo hygiene
+## Limitations
 
-- Root `.gitignore` keeps secrets and build output out: `backend/.env` (only `.env.example` travels), `.venv/`, `.pytest_cache/`, `frontend/build/`, `frontend/.dart_tool/` (which once held a full Chrome profile).
-- Initialize git and push to a **private** repo:
-  ```powershell
-  git init
-  git add -A
-  git commit -m "Musika MVP: Phase 2–5 (backend + Flutter web + tests + docs)"
-  git remote add origin <your-private-repo-url>
-  git push -u origin main
-  ```
-- If you zip the project, zip only `backend/` source, `frontend/lib`, `frontend/pubspec.yaml`, `docs/` and the READMEs.
+These are deliberate scope decisions, not defects:
 
-## Known MVP limits (fine for Finish line A)
+- **No payments.** Budgets and rates are peso values for realism only; no money
+  moves through the system.
+- **No public deployment.** The system runs locally. Deployment work that was
+  prepared in advance is documented in `docs/future-work/`.
+- **No real users.** All data is fictional seed data; see the academic use notice.
+- **No messaging, notifications, profile photos, or audio/video upload.**
+- **No identity verification** of musicians or venues.
+- **The rate limiter is in-process**, so it resets when the API restarts and is
+  per-instance rather than shared.
+- **Token refresh is stateless** except for the `token_version` counter, so
+  individual access tokens stay valid until they expire (30 minutes) even after
+  logout.
+- **No native mobile app.** The web front end is mobile-friendly but not a
+  packaged app.
 
-- In-memory rate limiter (single process) and non-revocable refresh tokens — harden before real users (Phase 6).
-- Default `SECRET_KEY` and `CORS_ORIGINS=["*"]` are dev-only; replace in production.
-- No profile photos, messaging, or notifications yet (Phase 8).
+## Future work
+
+Not part of this project — see `docs/future-work/`:
+
+Payment handling and commission · messaging and notifications · profile photos
+and audio demos · identity verification · public deployment with monitoring and
+a persistent rate limiter · legal review for the Data Privacy Act · native
+mobile apps.
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| `docs/diagrams.md` | Use-case, ERD, architecture, and the apply→accept→complete→review flowchart (with PNG exports in `docs/diagrams/`) |
+| `docs/user-manual.md` | Step-by-step guide for each role, with screen references |
+| `docs/manual-test-cases.md` | 20 manual test cases with expected/actual results, plus the usability-test template |
+| `docs/test-report.md` | Automated test results, requirements coverage, and known limitations of the test suite |
+| `docs/design-system.md` | Front-end design tokens, typography, and page anatomy |
+| `docs/academic-use-notice.md` | Statement that all data is fictional and no real personal data should be entered |
+| `docs/lean-canvas.md` | Background business concept (hypothetical — not implemented) |
+| `docs/future-work/deploy.md` | Deployment and launch work that is out of scope |
+| `docs/openapi.json` | Generated OpenAPI specification |
+
+## Packaging the submission
+
+```powershell
+python scripts/package_submission.py           # build dist/musika-submission.zip
+python scripts/package_submission.py --check   # verify contents without writing
+```
+
+The script includes only source, and refuses to package anything that should
+not travel: virtual environments, `__pycache__`, `frontend/build`,
+`frontend/.dart_tool` (which contains a full Chrome profile with cookies and
+history), `.git`, and any `.env` file. It also scans the text files for
+credential-shaped assignments and fails if it finds one, so
+`backend/.env.example` is the only environment file in the submission.

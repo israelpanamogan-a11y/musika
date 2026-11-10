@@ -33,12 +33,38 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="before")
     @classmethod
     def _force_async_driver(cls, value: str) -> str:
+        """Normalise a libpq-style Postgres URL for asyncpg.
+
+        Managed providers (Neon, Supabase, Railway…) hand out URLs with
+        libpq parameters that asyncpg does not understand:
+            ?sslmode=require      -> TypeError: unexpected keyword 'sslmode'
+            ?channel_binding=require
+        asyncpg wants `ssl=` instead, and ignores `channel_binding`.
+        """
         url = str(value)
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+asyncpg://", 1)
         elif url.startswith("postgresql://"):
             url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
-        return url
+
+        if "?" not in url:
+            return url
+
+        base, _, query = url.partition("?")
+        params: list[str] = []
+        for part in query.split("&"):
+            if not part:
+                continue
+            key, _, val = part.partition("=")
+            if key == "sslmode":
+                # asyncpg accepts the same mode names via `ssl`.
+                params.append(f"ssl={val}")
+            elif key == "channel_binding":
+                # Not an asyncpg option; the ssl= setting already enforces TLS.
+                continue
+            else:
+                params.append(part)
+        return f"{base}?{'&'.join(params)}" if params else base
 
     @property
     def is_production(self) -> bool:

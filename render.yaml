@@ -1,13 +1,17 @@
-# Render blueprint — lets you create the API + Postgres from this file.
+# Render blueprint — creates the Musika API service.
 # Docs: https://render.com/docs/blueprint-spec
 #
+# FREE, NO-CARD SETUP (current plan)
+#   Database : Neon free plan   -> https://console.neon.tech  (no card, no expiry)
+#   API      : this blueprint   -> Render free web service (no card)
+#   Web      : Render Static Site / Cloudflare Pages / Netlify (all free, no card)
+#   Cost     : $0 (you already own musika.ph)
+#
 # HOW TO USE
-# 1. Push this repo to GitHub.
-# 2. Render dashboard -> New -> Blueprint -> point at the repo -> Apply.
-# 3. Render will create the Postgres DB and the API service.
-# 4. The env vars below are already set for musika.ph. If you use a different
-#    domain, edit CORS_ORIGINS + PUBLIC_WEB_URL here (or in the Render
-#    dashboard afterwards) and redeploy the API.
+# 1. Create the Neon database first and copy its connection string.
+# 2. Push this repo to GitHub.
+# 3. Render dashboard -> New -> Blueprint -> point at the repo -> Apply.
+# 4. When Render asks for DATABASE_URL, paste the Neon string.
 #
 # NOTE: the web frontend is NOT deployed by this file — Flutter web is a static
 # bundle. Either create a Render Static Site (publish dir: frontend/build/web)
@@ -16,21 +20,13 @@
 # IMPORTANT: never commit real secrets. Set them in the Render dashboard
 # (Environment tab), not here.
 
-databases:
-  - name: musika-db
-    databaseName: musika
-    user: musika
-    plan: basic-256mb # smallest paid plan WITH automatic backups
-    postgresMajorVersion: "16"
-    ipAllowList: [] # no public access - the API connects over Render's private network
-
 services:
   - type: web
     name: musika-api
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    plan: starter # cheapest always-on service
+    plan: free # free tier: sleeps after 15 min idle, ~30-60s cold start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -39,9 +35,9 @@ services:
       - key: SECRET_KEY
         generateValue: true # Render generates a random secret for you
       - key: DATABASE_URL
-        fromDatabase:
-          name: musika-db
-          property: connectionString
+        sync: false # PASTE YOUR NEON CONNECTION STRING HERE
+        # Neon gives: postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require
+        # The app rewrites it for asyncpg automatically (sslmode -> ssl).
       - key: CORS_ORIGINS
         # Your real web origin. Change if you use a different domain.
         value: '["https://musika.ph"]'
@@ -66,3 +62,17 @@ services:
       #   sync: false   # add via the dashboard when you have a Sentry project
       # - key: RESEND_API_KEY
       #   sync: false
+
+# ---------------------------------------------------------------------------
+# Optional: a Render-managed Postgres, if you later get a payment method.
+# NOTE: Render's FREE Postgres is deleted after 30 days, which is why the
+# primary setup above uses Neon instead. Only uncomment this if you are on a
+# paid plan and have backups switched on.
+# ---------------------------------------------------------------------------
+# databases:
+#   - name: musika-db
+#     databaseName: musika
+#     user: musika
+#     plan: basic-256mb
+#     postgresMajorVersion: "16"
+#     ipAllowList: []
