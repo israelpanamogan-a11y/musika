@@ -12,10 +12,13 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 alembic upgrade head
 python -m app.seed
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8001
 ```
 
-Open http://127.0.0.1:8000/docs
+Open http://127.0.0.1:8001/docs
+
+> Port **8001** (not 8000) — the CabaGo backend on this machine uses 8000.
+> The frontend dev server uses port 3000 (see `run_backend.cmd` / `run_frontend.cmd`).
 
 ## Docker (Postgres 16)
 
@@ -38,7 +41,7 @@ Tests auto-create a `musika_test` database and reset it between tests.
 ## Acceptance checks (end-to-end, against a running API)
 
 ```
-uvicorn app.main:app --reload    # terminal 1
+uvicorn app.main:app --reload --port 8001    # terminal 1
 python scripts/acceptance.py         # terminal 2
 python scripts/acceptance_auth.py    # terminal 3
 ```

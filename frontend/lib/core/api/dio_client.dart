@@ -6,7 +6,9 @@ import 'token_storage.dart';
 String apiBaseUrl() {
   const fromEnv = String.fromEnvironment('API_BASE_URL');
   if (fromEnv.isNotEmpty) return fromEnv;
-  return 'http://127.0.0.1:8000/api/v1';
+  // Local dev port 8001 — port 8000 is used by the CabaGo backend on this
+  // machine. Change with: --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
+  return 'http://127.0.0.1:8001/api/v1';
 }
 
 class ApiException implements Exception {

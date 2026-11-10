@@ -52,8 +52,9 @@ async def create_reset_token(db: AsyncSession, user: User) -> str:
             f"Use the link below to set a new password. "
             f"It expires in {settings.password_reset_minutes} minutes and can be used once.\n\n"
             f"{link}\n\n"
-            f"If you didn't ask for this, you can ignore this email — your password stays unchanged.\n\n"
-            f"— Musika"
+            "If you didn't ask for this, you can ignore this email - "
+            "your password stays unchanged.\n\n"
+            "- Musika"
         ),
     )
     return raw

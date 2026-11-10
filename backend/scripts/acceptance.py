@@ -13,8 +13,8 @@ import json
 import urllib.error
 import urllib.request
 
-BASE = "http://127.0.0.1:8000/api/v1"
-ROOT = "http://127.0.0.1:8000"
+BASE = "http://127.0.0.1:8001/api/v1"
+ROOT = "http://127.0.0.1:8001"
 PASSWORD = "password123"
 
 
@@ -148,3 +148,4 @@ if failed:
     print("FAILED:", [f[0] for f in failed])
 else:
     print("ALL ACCEPTANCE CHECKS PASSED")
+

@@ -43,10 +43,14 @@ To reseed from scratch: `python -m app.seed --force`
 
 ### 3 — Backend: run the API
 ```powershell
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8001
 ```
-- API docs: http://127.0.0.1:8000/docs
-- Health: http://127.0.0.1:8000/health
+- API docs: http://127.0.0.1:8001/docs
+- Health: http://127.0.0.1:8001/health
+
+> **Ports:** Musika uses **8001** for the API and **3000** for the Flutter web dev server, because
+> the CabaGo backend on this machine already owns port 8000. (`run_backend.cmd` / `run_frontend.cmd`
+> already use these.) Change both if you prefer.
 
 Docker (Postgres 16, port 5433 on host):
 ```powershell
@@ -59,8 +63,9 @@ docker compose exec api python -m app.seed
 ```powershell
 cd ..\frontend
 flutter pub get
-flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
+flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
 ```
+Or just run `run_backend.cmd` and `run_frontend.cmd` from the project root — they use these settings.
 
 ### 5 — Try the loop (3 tabs/accounts)
 1. Log in as `sunset@bar.ph` (client) → Post a gig.
@@ -137,9 +142,9 @@ flutter build web --release
 - `POST /invites`, `GET /invites/mine`, `POST /invites/{id}/accept|decline`
 - `POST /gigs/{id}/reviews`, `GET /dashboard`, plus `POST /auth/*` and `GET /health`
 
-See `docs/openapi.json` (regenerated) and http://127.0.0.1:8000/docs.
+See `docs/openapi.json` (regenerated) and http://127.0.0.1:8001/docs.
 
-Key server-side rules (never UI-only): only the gig owner edits/views applicants/accepts; only musicians apply (not to own gigs or non-open gigs); accept is one transaction with a row lock (no double-book); reviews only after completion by participants; no self-invites; no duplicate pending invites.
+Key server-side rules (never UI-only): only the gig owner edits/views applicants/accepts; only musicians apply (not to own gigs or non-open gigs); accept is one transaction with a row lock (no double-book); reviews only after completion by participants; no self-invites; no duplicate pending invites; logout revokes all refresh tokens; password reset tokens are single-use and stored hashed.
 
 ## Troubleshooting
 
@@ -147,11 +152,12 @@ Key server-side rules (never UI-only): only the gig owner edits/views applicants
 | --- | --- |
 | `password authentication failed for user "postgres"` | Put your local password in `backend/.env` `DATABASE_URL`. |
 | `database "musika_api" does not exist` | Create it (`CREATE DATABASE musika_api;`) then `alembic upgrade head`. |
-| `Could not connect to the API` in the browser | Backend not running, or open `http://127.0.0.1:8000/health` first. Check `--dart-define=API_BASE_URL`. |
-| Flutter web shows white page | Run `flutter clean; flutter pub get`, then `flutter run -d chrome`. |
+| `Could not connect to the API` in the browser | Backend not running, or open `http://127.0.0.1:8001/health` first. Check `--dart-define=API_BASE_URL`. |
+| Flutter web shows white page | Run `flutter clean; flutter pub get`, then `flutter run -d chrome --web-port 3000`. |
 | `Rate limited (429)` in tests | Rate buckets reset per test via `conftest.py` (`_RATE_BUCKETS.clear()`). In prod the limiter is in-memory (see Phase 6 notes). |
 | Tests fail to create `musika_test` | Ensure Postgres is up; tests create the DB as `postgres`. Confirm `DATABASE_URL` in `backend/.env` / `DATABASE_URL` env. |
-| Port 8000/5433 busy | Stop the old process or use Docker's 5433 mapping. The old Flask DB is `musika` on 5432; the new API DB is `musika_api`. |
+| Port 8000 busy / wrong app responds | **8000 belongs to CabaGo.** Musika uses 8001 (API) and 3000 (web). Check with `Get-NetTCPConnection -LocalPort 8000`. |
+| Password reset link points at the wrong place | Set `PUBLIC_WEB_URL` in `backend/.env` to your frontend URL (local: `http://127.0.0.1:3000`). |
 
 ## Repo hygiene
 

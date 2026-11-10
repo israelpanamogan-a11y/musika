@@ -32,7 +32,12 @@ class ConsoleEmailSender(EmailSender):
                 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
-        print(f"\n{'=' * 70}\n[EMAIL] to: {to}\n[EMAIL] subject: {subject}\n{'-' * 70}\n{body}\n{'=' * 70}\n")
+        print(
+            f"\n{'=' * 70}\n[EMAIL] to: {to}\n[EMAIL] subject: {subject}\n{'-' * 70}\n{body}\n{'=' * 70}\n",
+            # Flush explicitly: stdout is block-buffered when piped/Dockerized, which
+            # would delay the reset link in the logs.
+            flush=True,
+        )
         return True
 
 

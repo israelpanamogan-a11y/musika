@@ -33,6 +33,7 @@ Assumption: **web-first** (Flutter web). You need a public API URL + a public we
    - `ENVIRONMENT=production`
    - `SECRET_KEY` = **[YOU]** generate a random 32+ char secret (e.g. `openssl rand -hex 32` or a password manager)
    - `CORS_ORIGINS=["https://<your-web-domain>"]`
+   - `PUBLIC_WEB_URL=https://<your-web-domain>` (used to build password-reset links)
    - `SENTRY_DSN` = **[YOU, optional]** from sentry.io
 3. Health check: `/health` — expect `{"status":"ok","database":"connected"}`.
 4. Logs: confirm `alembic upgrade head` runs (see `backend/start.sh`), then Uvicorn starts. Test with `curl <api-url>/health`.
@@ -73,6 +74,17 @@ python -c "from app.main import create_app; print('prod config ok')"
 **Still worth doing before scale:**
 - Move the limiter to Redis if you run >1 API server (currently in-memory, per process).
 - Email verification on signup (optional; most marketplaces skip it).
+
+### Local ports (this machine)
+
+| App | Port | Notes |
+| --- | --- | --- |
+| Musika API | **8001** | `run_backend.cmd` → `uvicorn … --port 8001` |
+| Musika web dev server | **3000** | `run_frontend.cmd` → `flutter run -d chrome --web-port 3000` |
+| CabaGo API | 8000 | Different project — leave it alone |
+| Postgres | 5432 | `musika_api` (new), `musika` (old Flask), `musika_test` (tests) |
+
+`PUBLIC_WEB_URL=http://127.0.0.1:3000` in `backend/.env` makes local password-reset links land on the right screen.
 
 ### Sending real email (Resend)
 
