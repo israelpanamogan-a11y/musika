@@ -35,6 +35,17 @@ pytest -q
 
 Tests auto-create a `musika_test` database and reset it between tests.
 
+## Acceptance check (end-to-end, against a running API)
+
+```
+uvicorn app.main:app --reload    # terminal 1
+python scripts/acceptance.py     # terminal 2
+```
+
+Runs the full marketplace loop against the real DB (post gig -> apply -> accept
+auto-books + auto-rejects others -> complete -> review -> invite -> permission
+walls -> dashboards -> withdraw). Expect `21/21 passed`.
+
 ## Demo logins (password: password123)
 
 | Email | Role |

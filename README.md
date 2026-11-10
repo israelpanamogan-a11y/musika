@@ -96,6 +96,10 @@ cd backend
 pytest -q
 # Expected: 36 passed (auth, health, musicians, gigs, applications, invites, reviews, dashboard)
 
+# End-to-end acceptance (API must be running + seeded)
+python scripts/acceptance.py
+# Expected: ACCEPTANCE: 21/21 passed
+
 # Frontend (widget tests for login/signup/gig detail; counter demo is gone)
 cd ..\frontend
 flutter analyze
