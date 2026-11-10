@@ -94,17 +94,19 @@ See **docs/deploy.md** for the full checklist (Render: API + Postgres + static w
 cd backend
 .venv\Scripts\activate
 pytest -q
-# Expected: 36 passed (auth, health, musicians, gigs, applications, invites, reviews, dashboard)
+# Expected: 52 passed (auth, auth hardening, health, musicians, gigs, applications, invites, reviews, dashboard, rate limits)
 
 # End-to-end acceptance (API must be running + seeded)
 python scripts/acceptance.py
 # Expected: ACCEPTANCE: 21/21 passed
+python scripts/acceptance_auth.py
+# Expected: PHASE 6 AUTH ACCEPTANCE: 9/9 passed
 
 # Frontend (widget tests for login/signup/gig detail; counter demo is gone)
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 6 passed
+# Expected: No issues found; 8 passed
 ```
 
 Web build:

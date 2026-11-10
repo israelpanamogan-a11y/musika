@@ -9,7 +9,9 @@ import 'package:musika/core/api/models.dart';
 import 'package:musika/core/theme/musika_theme.dart';
 import 'package:musika/core/utils/format.dart';
 import 'package:musika/core/widgets/musika_widgets.dart';
+import 'package:musika/features/auth/forgot_password_screen.dart';
 import 'package:musika/features/auth/login_screen.dart';
+import 'package:musika/features/auth/reset_password_screen.dart';
 import 'package:musika/features/auth/signup_screen.dart';
 import 'package:musika/features/gigs/gig_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,6 +134,57 @@ void main() {
     expect(find.text('Friday Acoustic'), findsOneWidget);
     expect(find.byKey(const Key('applyMessage')), findsOneWidget);
     expect(find.byKey(const Key('applySubmit')), findsOneWidget);
+  });
+
+  testWidgets('forgot password screen asks for an email and confirms', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final dio = Dio();
+    dio.options.baseUrl = 'http://test/api/v1';
+    dio.interceptors.add(FakeInterceptor((options) {
+      if (options.path.contains('/auth/forgot-password')) {
+        return Response(
+          requestOptions: options,
+          statusCode: 202,
+          data: {'detail': 'If that email exists, a reset link is on its way.'},
+        );
+      }
+      return null;
+    }));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(dio)],
+        child: MaterialApp(theme: musikaTheme(), home: const Scaffold(body: SingleChildScrollView(child: ForgotPasswordScreen()))),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('forgotEmail')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('forgotEmail')), 'luna@musika.ph');
+    await tester.tap(find.byKey(const Key('forgotSubmit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('reset link is on its way'), findsOneWidget);
+  });
+
+  testWidgets('reset password screen validates matching passwords', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(theme: musikaTheme(), home: const Scaffold(body: SingleChildScrollView(child: ResetPasswordScreen(token: 'abc123')))),
+      ),
+    );
+    await tester.pump();
+    await tester.enterText(find.byKey(const Key('resetPassword')), 'newpassword123');
+    await tester.enterText(find.byKey(const Key('resetConfirm')), 'different123');
+    await tester.tap(find.byKey(const Key('resetSubmit')));
+    await tester.pump();
+    expect(find.textContaining("Passwords don't match"), findsOneWidget);
   });
 
   testWidgets('status chips render', (tester) async {

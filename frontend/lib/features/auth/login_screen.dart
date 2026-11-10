@@ -96,6 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('New here? ', style: TextStyle(color: Color(0xFF9BA5A0)))),
                   TextButton(onPressed: () => context.go('/signup'), child: const Text('Create an account')),
                 ]),
+                Center(child: TextButton(onPressed: () => context.go('/forgot-password'), child: const Text('Forgot your password?'))),
                 Container(
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(12),

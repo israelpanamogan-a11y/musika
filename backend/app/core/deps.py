@@ -62,3 +62,29 @@ def rate_limit(times: int | None = None, window_seconds: int | None = None):
         bucket.append(now)
 
     return limiter
+
+
+def write_rate_limit(times: int | None = None, window_seconds: int | None = None):
+    """Abuse guard for write endpoints (post gig, apply, invite, review).
+
+    Keyed by authenticated user when available, else client IP, so one noisy
+    network can't lock out an entire venue behind a shared IP.
+    """
+    limit = times if times is not None else settings.write_rate_limit
+    window = window_seconds if window_seconds is not None else settings.write_rate_window
+
+    async def limiter(request: Request) -> None:
+        identity = request.client.host if request.client else "unknown"
+        auth = request.headers.get("Authorization")
+        if auth:
+            identity = f"auth:{auth[-16:]}"
+        key = f"{identity}:{request.url.path}"
+        now = time.monotonic()
+        bucket = _RATE_BUCKETS.setdefault(key, deque())
+        while bucket and now - bucket[0] > window:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            raise AppError("rate_limited", "You're going a bit fast. Please try again shortly.", 429)
+        bucket.append(now)
+
+    return limiter

@@ -10,14 +10,25 @@ class Settings(BaseSettings):
 
     environment: str = "dev"  # "dev" | "production"
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/musika_api"
-    secret_key: str = "musika-dev-secret-2026"
+    # Dev-only default. HS256 wants >= 32 bytes of key material (RFC 7518 §3.2).
+    secret_key: str = "musika-dev-secret-2026-do-not-use-in-production"
     access_token_minutes: int = 30
     refresh_token_days: int = 14
     cors_origins: list[str] = ["*"]
     auth_rate_limit: int = 30
     auth_rate_window: int = 60
+    # Phase 6 abuse guard for write endpoints (post gig, apply, invite, review).
+    write_rate_limit: int = 30
+    write_rate_window: int = 60
     sentry_dsn: str = ""
     port: int = 8000
+    # Phase 6 email: "console" (default, logs the email) or "resend".
+    email_provider: str = "console"
+    email_from: str = "Musika <no-reply@musika.ph>"
+    resend_api_key: str = ""
+    # Public web URL, used to build links in emails (e.g. password reset).
+    public_web_url: str = "http://127.0.0.1:3000"
+    password_reset_minutes: int = 60
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -37,8 +48,11 @@ class Settings(BaseSettings):
         """Fail fast in production on dev-only defaults (Phase 6 secrets/CORS)."""
         if not self.is_production:
             return
-        if self.secret_key in {"", "musika-dev-secret-2026", "change-me-in-production"}:
+        if self.secret_key in {"", "musika-dev-secret-2026-do-not-use-in-production",
+                               "musika-dev-secret-2026", "change-me-in-production"}:
             raise RuntimeError("SECRET_KEY must be set to a random value in production.")
+        if len(self.secret_key.encode("utf-8")) < 32:
+            raise RuntimeError("SECRET_KEY must be at least 32 bytes (HS256 requires 256 bits).")
         if self.cors_origins == ["*"]:
             raise RuntimeError("CORS_ORIGINS must list your real web domain in production (e.g. [\"https://musika.ph\"])." )
 

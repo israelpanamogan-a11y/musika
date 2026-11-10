@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, write_rate_limit
 from app.db.session import get_session
 from app.models import Application, Gig, Review, User
 from app.schemas.reviews import ReviewCreate, ReviewOut
@@ -15,7 +15,12 @@ router = APIRouter(tags=["reviews"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
 
 
-@router.post("/gigs/{gig_id}/reviews", response_model=ReviewOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/gigs/{gig_id}/reviews",
+    response_model=ReviewOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(write_rate_limit(times=10, window_seconds=3600))],
+)
 async def create_review(
     gig_id: str,
     payload: ReviewCreate,

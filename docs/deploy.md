@@ -11,8 +11,9 @@ Assumption: **web-first** (Flutter web). You need a public API URL + a public we
 - Backend fails fast in `ENVIRONMENT=production` if `SECRET_KEY` is still the dev default or `CORS_ORIGINS` is still `["*"]` (`backend/app/core/config.py`).
 - Sentry is wired: set `SENTRY_DSN` to enable; empty = disabled (`backend/app/main.py`).
 - Docker runs migrations on deploy: `backend/start.sh` does `alembic upgrade head` then `uvicorn … --port ${PORT:-8000}`. The `Dockerfile` CMD calls it.
-- `backend/.env.example` documents prod vars (`ENVIRONMENT`, `SENTRY_DSN`, `PORT`).
-- Frontend title/meta set to Musika (`frontend/web/index.html`).
+- `backend/.env.example` documents prod vars (`ENVIRONMENT`, `SENTRY_DSN`, `PORT`, `EMAIL_*`, `PUBLIC_WEB_URL`).
+- **Auth hardening:** revocable sessions (`token_version`), password reset (single-use, hashed tokens), write-endpoint rate limiting. Migration `0002` adds `users.token_version` + `password_reset_tokens`.
+- Frontend title/meta set to Musika (`frontend/web/index.html`); added "Forgot password?" + `/forgot-password` + `/reset-password` screens, and logout now revokes the refresh token server-side.
 - Privacy/Terms stubs: `docs/privacy.md`, `docs/terms.md` (**must be reviewed by a qualified person for RA 10173 before launch — not legal advice**).
 
 ---
@@ -61,11 +62,28 @@ python -c "from app.main import create_app; print('prod config ok')"
 
 ---
 
-## 3. Rate limiting, refresh tokens, email (Phase 6 notes)
+## 3. Rate limiting, refresh tokens, email (Phase 6)
 
-- **Rate limiter is in-memory** (resets on restart, single process). Fine for one server. If you run >1 server or see abuse, move to Redis or the host's edge limiter — the store is `app/core/deps.py` (`_RATE_BUCKETS`).
-- **Refresh tokens aren't revocable** (14 days). Before scale: store a token ID + `token_version` on `users` and check on `/auth/refresh`. See plan §4.5.
-- **Email** (password reset + welcome) isn't built yet. When you pick a transactional provider, add those endpoints + keys, then wire `SENTRY_DSN`-style env vars. Until then, pilot users can contact you directly.
+**Already built:**
+- **Write-endpoint rate limiting** — post gig (10/h), apply (20/h), invite (20/h), review (10/h). Keyed per authenticated user (falling back to IP), so one noisy network can't lock out a whole venue. Config: `WRITE_RATE_LIMIT` / `WRITE_RATE_WINDOW`.
+- **Revocable sessions** — refresh tokens carry the user's `token_version`. `POST /auth/logout` bumps it, invalidating *every* refresh token for that account. A password reset bumps it too, so a compromised session dies when the user resets their password.
+- **Password reset** — `POST /auth/forgot-password` (always 202, never reveals whether an account exists) + `POST /auth/reset-password`. Tokens are single-use, expire in `PASSWORD_RESET_MINUTES` (default 60), and are stored **hashed** (SHA-256) — the raw token only ever exists in the email link.
+- **Email** — pluggable sender. Default `EMAIL_PROVIDER=console` prints the email (so reset links work locally with zero setup). To send real mail set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=...`, `EMAIL_FROM=...`, and `PUBLIC_WEB_URL=https://your-web-domain` (used to build the reset link).
+
+**Still worth doing before scale:**
+- Move the limiter to Redis if you run >1 API server (currently in-memory, per process).
+- Email verification on signup (optional; most marketplaces skip it).
+
+### Sending real email (Resend)
+
+```powershell
+# backend/.env or your host's env vars
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=re_xxxxxxxx
+EMAIL_FROM=Musika <no-reply@your-domain.ph>
+PUBLIC_WEB_URL=https://your-web-domain
+```
+Then `POST /auth/forgot-password` emails a live link to `/reset-password?token=...`.
 
 ---
 

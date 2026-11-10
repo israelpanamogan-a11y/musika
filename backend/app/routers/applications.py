@@ -5,7 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_roles
+from app.core.deps import require_roles, write_rate_limit
 from app.core.errors import AppError
 from app.db.session import get_session
 from app.models import Application, Gig, User
@@ -33,7 +33,12 @@ async def _app_out(db: AsyncSession, app_row: Application) -> ApplicationOut:
     )
 
 
-@router.post("/gigs/{gig_id}/applications", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/gigs/{gig_id}/applications",
+    response_model=ApplicationOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(write_rate_limit(times=20, window_seconds=3600))],
+)
 async def apply_to_gig(
     gig_id: str,
     payload: ApplicationCreate,

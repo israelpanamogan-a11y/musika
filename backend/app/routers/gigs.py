@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_roles
+from app.core.deps import require_roles, write_rate_limit
 from app.core.errors import AppError
 from app.db.session import get_session
 from app.models import Application, Gig, User
@@ -95,7 +95,12 @@ async def get_gig(gig_id: str, db: DbSession) -> GigDetailOut:
     return GigDetailOut(**base.model_dump(), applicant_count=int(count))
 
 
-@router.post("/gigs", response_model=GigOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/gigs",
+    response_model=GigOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(write_rate_limit(times=10, window_seconds=3600))],
+)
 async def create_gig(
     payload: GigCreate,
     db: DbSession,

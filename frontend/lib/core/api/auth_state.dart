@@ -71,8 +71,34 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   Future<void> logout() async {
     final storage = ref.read(tokenStorageProvider);
+    // Revoke the refresh token server-side (Phase 6) so a stolen token dies too.
+    final refresh = await storage.readRefresh();
+    if (refresh != null && refresh.isNotEmpty) {
+      try {
+        await ref.read(dioProvider).post('/auth/logout', data: {'refresh_token': refresh});
+      } catch (_) {
+        // Best effort: local tokens are cleared regardless.
+      }
+    }
     await storage.clear();
     state = AsyncData(AuthState(user: null, loading: false, ready: true));
+  }
+
+  /// Phase 6: request a password reset link. Always succeeds from the UI's
+  /// point of view (the API never reveals whether the account exists).
+  Future<void> forgotPassword(String email) async {
+    await ref.read(dioProvider).post('/auth/forgot-password', data: {'email': email.trim()});
+  }
+
+  /// Phase 6: set a new password with a reset token, then log in.
+  Future<void> resetPassword(String token, String password) async {
+    final dio = ref.read(dioProvider);
+    final storage = ref.read(tokenStorageProvider);
+    final res = await dio.post('/auth/reset-password', data: {'token': token.trim(), 'password': password});
+    final data = res.data as Map<String, dynamic>;
+    await storage.saveTokens(data['access_token'].toString(), data['refresh_token'].toString());
+    final me = await dio.get('/auth/me');
+    state = AsyncData(AuthState(user: MusikaUser.fromJson(me.data as Map<String, dynamic>), loading: false, ready: true));
   }
 
   Future<void> refreshUser() async {

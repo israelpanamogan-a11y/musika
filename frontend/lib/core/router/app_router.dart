@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../api/auth_state.dart';
 import '../widgets/app_shell.dart';
 import '../../features/applications/my_applications_screen.dart';
+import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/reset_password_screen.dart';
 import '../../features/auth/signup_screen.dart';
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/gigs/gig_board_screen.dart';
@@ -63,6 +65,13 @@ GoRouter appRouter(Ref ref) {
       GoRoute(path: '/', builder: (_, _) => _shell(const HomeScreen())),
       GoRoute(path: '/login', builder: (_, _) => _shell(const LoginScreen())),
       GoRoute(path: '/signup', builder: (_, _) => _shell(const SignupScreen())),
+      GoRoute(path: '/forgot-password', builder: (_, _) => _shell(const ForgotPasswordScreen())),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, state) => _shell(
+          ResetPasswordScreen(token: state.uri.queryParameters['token']),
+        ),
+      ),
       GoRoute(path: '/dashboard', builder: (_, _) => _shell(const DashboardScreen())),
       GoRoute(path: '/gigs', builder: (_, _) => _shell(const GigBoardScreen())),
       GoRoute(path: '/gigs/new', builder: (_, _) => _shell(const GigFormScreen())),

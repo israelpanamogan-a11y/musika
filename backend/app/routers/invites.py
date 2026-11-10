@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_roles
+from app.core.deps import require_roles, write_rate_limit
 from app.core.errors import AppError
 from app.db.session import get_session
 from app.models import Invite, User
@@ -31,7 +31,12 @@ async def _invite_out(db: AsyncSession, invite: Invite) -> InviteOut:
     )
 
 
-@router.post("/invites", response_model=InviteOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/invites",
+    response_model=InviteOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(write_rate_limit(times=20, window_seconds=3600))],
+)
 async def create_invite(
     payload: InviteCreate,
     db: DbSession,
