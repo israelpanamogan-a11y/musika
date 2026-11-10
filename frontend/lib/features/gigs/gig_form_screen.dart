@@ -114,7 +114,7 @@ class _GigFormScreenState extends ConsumerState<GigFormScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(_isEdit ? 'Edit gig' : 'Post a gig', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
               const SizedBox(height: 4),
-              const Text('Tell musicians what you need. Budget in ₱.', style: TextStyle(color: Color(0xFF9BA5A0))),
+              const Text('Tell musicians what you need. Budget in ₱.', style: TextStyle(color: Color(0xFF8B9691))),
               if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: const TextStyle(color: Color(0xFFFF9296)))],
               const SizedBox(height: 14),
               TextFormField(key: const Key('gigTitle'), controller: _title, decoration: const InputDecoration(labelText: 'Title *'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null),

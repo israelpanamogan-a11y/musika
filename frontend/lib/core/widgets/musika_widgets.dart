@@ -11,9 +11,13 @@ class LoadingView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const CircularProgressIndicator(color: MusikaColors.green),
-            const SizedBox(height: 12),
-            Text(label, style: const TextStyle(color: MusikaColors.muted)),
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2, color: MusikaColors.accent),
+            ),
+            const SizedBox(height: 14),
+            Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: MusikaColors.muted)),
           ]),
         ),
       );
@@ -29,11 +33,11 @@ class ErrorView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline, color: MusikaColors.red, size: 32),
-            const SizedBox(height: 10),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MusikaColors.text)),
+            const Icon(Icons.error_outline, color: MusikaColors.red, size: 30),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text)),
             if (onRetry != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
             ],
           ]),
@@ -52,18 +56,18 @@ class EmptyView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.inbox_outlined, color: MusikaColors.muted2, size: 36),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: MusikaColors.text)),
+            const Icon(Icons.inbox_outlined, color: MusikaColors.muted2, size: 32),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600, color: MusikaColors.text)),
             const SizedBox(height: 6),
-            Text(hint, textAlign: TextAlign.center, style: const TextStyle(color: MusikaColors.muted)),
-            if (action != null) ...[const SizedBox(height: 14), action!],
+            Text(hint, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: MusikaColors.muted)),
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ]),
         ),
       );
 }
 
-/// Pill status chip matching the old Flask badges (open/booked/completed/…).
+/// Pill status chip (open/booked/completed/…).
 class StatusChip extends StatelessWidget {
   final String status;
   const StatusChip({super.key, required this.status});
@@ -75,8 +79,8 @@ class StatusChip extends StatelessWidget {
       case 'open':
       case 'accepted':
       case 'sent':
-        fg = const Color(0xFF7CE8AB);
-        bg = const Color(0x2235D97E);
+        fg = const Color(0xFF5CF0BC);
+        bg = const Color(0x1F00E5A0);
         break;
       case 'booked':
       case 'pending':
@@ -99,8 +103,15 @@ class StatusChip extends StatelessWidget {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: fg.withValues(alpha: 0.35))),
-      child: Text(status.toUpperCase(), style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.06)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        status.toUpperCase(),
+        style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.7, color: fg),
+      ),
     );
   }
 }
@@ -108,9 +119,45 @@ class StatusChip extends StatelessWidget {
 /// Responsive helpers.
 bool isPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 640;
 
-Widget pagePadding({required Widget child, double maxWidth = 1100}) => Center(
+/// Dropdown that matches the bordered filter fields (no default underline).
+class FilterDropdown<T> extends StatelessWidget {
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+  const FilterDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: MusikaColors.bgSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: MusikaColors.border),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            items: items,
+            onChanged: onChanged,
+            isExpanded: true,
+            dropdownColor: MusikaColors.panel,
+            borderRadius: BorderRadius.circular(12),
+            icon: const Icon(Icons.expand_more, size: 18, color: MusikaColors.muted),
+            style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
+          ),
+        ),
+      );
+}
+
+Widget pagePadding({required Widget child, double maxWidth = 1240}) => Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20), child: child),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36), child: child),
       ),
     );

@@ -6,6 +6,7 @@ import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class InvitesScreen extends ConsumerStatefulWidget {
   const InvitesScreen({super.key});
@@ -46,10 +47,10 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
     final isMusician = role == 'musician';
     return pagePadding(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Invites', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white)),
-        const SizedBox(height: 4),
-        Text(isMusician ? 'Invites sent to you. Accept or decline.' : 'Invites you sent. See who said yes.', style: const TextStyle(color: Color(0xFF9BA5A0))),
-        const SizedBox(height: 14),
+        PageHead(
+          title: 'Invites',
+          subtitle: isMusician ? 'Invites sent to you. Accept or decline.' : 'Invites you sent. See who said yes.',
+        ),
         FutureBuilder<MusikaPage<Invite>>(
           future: _future,
           builder: (context, snap) {
@@ -61,7 +62,7 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     title: Text(isMusician ? (inv.recruiterName ?? 'Recruiter') : (inv.musicianName ?? 'Musician'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    subtitle: Text(inv.message, style: const TextStyle(color: Color(0xFF9BA5A0))),
+                    subtitle: Text(inv.message, style: const TextStyle(color: Color(0xFF8B9691))),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       StatusChip(status: inv.status),
                       if (isMusician && inv.status == 'sent') ...[

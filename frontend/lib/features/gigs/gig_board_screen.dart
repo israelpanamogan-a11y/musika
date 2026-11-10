@@ -8,6 +8,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class GigBoardScreen extends ConsumerStatefulWidget {
   const GigBoardScreen({super.key});
@@ -58,51 +59,51 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
     final user = ref.watch(authProvider).valueOrNull?.user;
     return pagePadding(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Gig board', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.02)),
-              SizedBox(height: 4),
-              Text('Open gigs near you. Apply as a musician in one tap.', style: TextStyle(color: Color(0xFF9BA5A0))),
-            ]),
-          ),
-          if (user?.role == 'client' || user?.role == 'recruiter')
-            ElevatedButton.icon(onPressed: () => context.go('/gigs/new'), icon: const Icon(Icons.add, size: 18), label: const Text('Post gig')),
-        ]),
-        const SizedBox(height: 16),
+        PageHead(
+          eyebrow: 'Live opportunities',
+          title: 'Gig board',
+          subtitle: 'Open gigs near you. Apply as a musician in one tap.',
+          action: (user?.role == 'client' || user?.role == 'recruiter')
+              ? ElevatedButton.icon(onPressed: () => context.go('/gigs/new'), icon: const Icon(Icons.add, size: 18), label: const Text('Post gig'))
+              : null,
+        ),
         Wrap(spacing: 10, runSpacing: 10, children: [
           SizedBox(width: 220, child: TextField(controller: _q, decoration: const InputDecoration(hintText: 'Search title or genre…', prefixIcon: Icon(Icons.search, size: 18)))),
           SizedBox(width: 160, child: TextField(controller: _genre, decoration: const InputDecoration(hintText: 'Genre'))),
           SizedBox(width: 160, child: TextField(controller: _location, decoration: const InputDecoration(hintText: 'Location'))),
-          DropdownButton<String>(
-            value: _status,
-            dropdownColor: const Color(0xFF161A18),
-            items: const [
-              DropdownMenuItem(value: '', child: Text('All statuses')),
-              DropdownMenuItem(value: 'open', child: Text('Open')),
-              DropdownMenuItem(value: 'booked', child: Text('Booked')),
-              DropdownMenuItem(value: 'completed', child: Text('Completed')),
-              DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
-            ],
-            onChanged: (v) {
-              setState(() => _status = v ?? '');
-              _offset = 0;
-              _reload();
-            },
+          SizedBox(
+            width: 160,
+            child: FilterDropdown<String>(
+              value: _status,
+              items: const [
+                DropdownMenuItem(value: '', child: Text('All statuses')),
+                DropdownMenuItem(value: 'open', child: Text('Open')),
+                DropdownMenuItem(value: 'booked', child: Text('Booked')),
+                DropdownMenuItem(value: 'completed', child: Text('Completed')),
+                DropdownMenuItem(value: 'cancelled', child: Text('Cancelled')),
+              ],
+              onChanged: (v) {
+                setState(() => _status = v ?? '');
+                _offset = 0;
+                _reload();
+              },
+            ),
           ),
-          DropdownButton<String>(
-            value: _sort,
-            dropdownColor: const Color(0xFF161A18),
-            items: const [
-              DropdownMenuItem(value: 'date', child: Text('Soonest')),
-              DropdownMenuItem(value: 'budget', child: Text('Budget ↓')),
-              DropdownMenuItem(value: 'newest', child: Text('Newest')),
-            ],
-            onChanged: (v) {
-              setState(() => _sort = v ?? 'date');
-              _offset = 0;
-              _reload();
-            },
+          SizedBox(
+            width: 160,
+            child: FilterDropdown<String>(
+              value: _sort,
+              items: const [
+                DropdownMenuItem(value: 'date', child: Text('Soonest')),
+                DropdownMenuItem(value: 'budget', child: Text('Budget high first')),
+                DropdownMenuItem(value: 'newest', child: Text('Newest')),
+              ],
+              onChanged: (v) {
+                setState(() => _sort = v ?? 'date');
+                _offset = 0;
+                _reload();
+              },
+            ),
           ),
           ElevatedButton(onPressed: () { _offset = 0; _reload(); }, child: const Text('Filter')),
         ]),
@@ -146,16 +147,16 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                           const SizedBox(height: 8),
                           Text(g.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Colors.white)),
                           const SizedBox(height: 6),
-                          Text('${g.genreNeeded} • ${g.location}${g.date != null ? ' • ${formatDateShort(g.date)}' : ''}', style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 12.5)),
+                          Text('${g.genreNeeded} • ${g.location}${g.date != null ? ' • ${formatDateShort(g.date)}' : ''}', style: const TextStyle(color: Color(0xFF8B9691), fontSize: 12.5)),
                           const SizedBox(height: 8),
-                          Text(g.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 13)),
+                          Text(g.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF8B9691), fontSize: 13)),
                           const Spacer(),
                           Row(children: [
                             Text(formatPeso(g.budget), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: Colors.white)),
                             const SizedBox(width: 8),
-                            Text('${g.applicantCount} applicant${g.applicantCount == 1 ? '' : 's'}', style: const TextStyle(color: Color(0xFF6F7A75), fontSize: 12)),
+                            Text('${g.applicantCount} applicant${g.applicantCount == 1 ? '' : 's'}', style: const TextStyle(color: Color(0xFF5D6A65), fontSize: 12)),
                             const Spacer(),
-                            const Icon(Icons.arrow_outward, size: 16, color: Color(0xFF9BA5A0)),
+                            const Icon(Icons.arrow_outward, size: 16, color: Color(0xFF8B9691)),
                           ]),
                         ]),
                       ),
@@ -167,7 +168,7 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 OutlinedButton(onPressed: _offset == 0 ? null : () { setState(() => _offset = (_offset - _limit).clamp(0, page.total)); _reload(); }, child: const Text('← Previous')),
                 const SizedBox(width: 12),
-                Text('Page ${_offset ~/ _limit + 1} of ${((page.total + _limit - 1) ~/ _limit).clamp(1, 999)} • ${page.total} gigs', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                Text('Page ${_offset ~/ _limit + 1} of ${((page.total + _limit - 1) ~/ _limit).clamp(1, 999)} • ${page.total} gigs', style: const TextStyle(color: Color(0xFF8B9691))),
                 const SizedBox(width: 12),
                 OutlinedButton(onPressed: _offset + _limit >= page.total ? null : () { setState(() => _offset += _limit); _reload(); }, child: const Text('Next →')),
               ]),

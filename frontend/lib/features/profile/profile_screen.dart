@@ -90,11 +90,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('My profile', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+            const Text('My profile', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.white, letterSpacing: -0.4)),
             const SizedBox(height: 4),
-            const Text('This is how venues see you. Keep it fresh!', style: TextStyle(color: Color(0xFF9BA5A0))),
+            const Text('This is how venues see you. Keep it fresh!', style: TextStyle(color: Color(0xFF8B9691))),
             if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: const TextStyle(color: Color(0xFFFF9296)))],
-            if (_ok != null) ...[const SizedBox(height: 12), Text(_ok!, style: const TextStyle(color: Color(0xFF7CE8AB), fontWeight: FontWeight.w700))],
+            if (_ok != null) ...[const SizedBox(height: 12), Text(_ok!, style: const TextStyle(color: Color(0xFF5CF0BC), fontWeight: FontWeight.w700))],
             const SizedBox(height: 14),
             TextField(key: const Key('profileName'), controller: _name, decoration: const InputDecoration(labelText: 'Name / stage name')),
             const SizedBox(height: 12),
@@ -107,7 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             TextField(controller: _rate, keyboardType: TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Rate from (₱)', prefixText: '₱')),
             const SizedBox(height: 12),
             TextField(controller: _demo, decoration: const InputDecoration(labelText: 'Demo link (YouTube, SoundCloud…)')),
-            SwitchListTile(value: _available, onChanged: (v) => setState(() => _available = v), title: const Text('Available for gigs', style: TextStyle(color: Colors.white)), activeThumbColor: const Color(0xFF35D97E)),
+            SwitchListTile(value: _available, onChanged: (v) => setState(() => _available = v), title: const Text('Available for gigs', style: TextStyle(color: Colors.white)), activeThumbColor: const Color(0xFF00E5A0)),
             const SizedBox(height: 8),
             ElevatedButton(key: const Key('profileSave'), onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Save profile')),
           ]),

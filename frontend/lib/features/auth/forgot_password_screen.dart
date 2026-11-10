@@ -56,7 +56,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 TextButton(onPressed: () => context.go('/login'), child: const Text('← Back to login')),
                 const Text('Reset your password', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 6),
-                const Text('Enter your email and we\'ll send a reset link.', style: TextStyle(color: Color(0xFF9BA5A0))),
+                const Text('Enter your email and we\'ll send a reset link.', style: TextStyle(color: Color(0xFF8B9691))),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
                   Text(_error!, style: const TextStyle(color: Color(0xFFFF9296))),
@@ -66,7 +66,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: const Color(0x2235D97E), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x5535D97E))),
-                    child: const Text('If that email is registered, a reset link is on its way. Check your inbox.', style: TextStyle(color: Color(0xFF7CE8AB))),
+                    child: const Text('If that email is registered, a reset link is on its way. Check your inbox.', style: TextStyle(color: Color(0xFF5CF0BC))),
                   ),
                 ],
                 const SizedBox(height: 16),

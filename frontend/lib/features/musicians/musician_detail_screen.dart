@@ -90,11 +90,11 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                   child: ListTile(
                     title: Row(
                       children: [
-                        Icon(Icons.star, size: 16, color: r.rating >= 4 ? const Color(0xFFF5A524) : const Color(0xFF9BA5A0)),
+                        Icon(Icons.star, size: 16, color: r.rating >= 4 ? const Color(0xFFF5A524) : const Color(0xFF8B9691)),
                         Text(' ${r.rating}/5  •  ${r.fromUserName ?? 'Organizer'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                       ],
                     ),
-                    subtitle: Text(r.comment, style: const TextStyle(color: Color(0xFF9BA5A0))),
+                    subtitle: Text(r.comment, style: const TextStyle(color: Color(0xFF8B9691))),
                   ),
                 ),
               );
@@ -119,7 +119,7 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                         TextField(controller: _msg, maxLines: 3, decoration: const InputDecoration(labelText: 'Message (why now?)')),
                         if (_inviteMsg != null) ...[
                           const SizedBox(height: 8),
-                          Text(_inviteMsg!, style: TextStyle(color: _inviteOk ? const Color(0xFF7CE8AB) : const Color(0xFFFF9296))),
+                          Text(_inviteMsg!, style: TextStyle(color: _inviteOk ? const Color(0xFF5CF0BC) : const Color(0xFFFF9296))),
                         ],
                         const SizedBox(height: 12),
                         ElevatedButton(key: const Key('inviteSubmit'), onPressed: _inviting ? null : _invite, child: Text(_inviting ? 'Sending…' : 'Send invite')),
@@ -143,7 +143,7 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(radius: 28, backgroundColor: const Color(0xFF35D97E), child: Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: Color(0xFF06281A), fontWeight: FontWeight.w800, fontSize: 22))),
+                          CircleAvatar(radius: 28, backgroundColor: const Color(0xFF00E5A0), child: Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: Color(0xFF00281A), fontWeight: FontWeight.w800, fontSize: 22))),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -159,8 +159,8 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 4),
-                                Text('📍 ${m.location} • ${formatPeso(m.rateMin)}', style: const TextStyle(color: Color(0xFF9BA5A0))),
-                                Text(m.averageRating == null ? 'No reviews yet' : '★ ${m.averageRating!.toStringAsFixed(1)} (${m.reviewCount} reviews)', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                                Text('📍 ${m.location} • ${formatPeso(m.rateMin)}', style: const TextStyle(color: Color(0xFF8B9691))),
+                                Text(m.averageRating == null ? 'No reviews yet' : '★ ${m.averageRating!.toStringAsFixed(1)} (${m.reviewCount} reviews)', style: const TextStyle(color: Color(0xFF8B9691))),
                               ],
                             ),
                           ),
@@ -172,7 +172,7 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                       Text(m.bio.isEmpty ? 'No bio yet.' : m.bio, style: const TextStyle(height: 1.65)),
                       if (m.demoLink != null && m.demoLink!.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Text(m.demoLink!, style: const TextStyle(color: Color(0xFF35D97E), fontSize: 13)),
+                        Text(m.demoLink!, style: const TextStyle(color: Color(0xFF00E5A0), fontSize: 13)),
                       ],
                     ],
                   ),

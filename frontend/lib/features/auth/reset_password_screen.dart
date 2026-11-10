@@ -79,7 +79,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               children: [
                 const Text('Password updated', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 8),
-                const Text('You\'re logged in. Your other sessions were signed out for safety.', style: TextStyle(color: Color(0xFF9BA5A0))),
+                const Text('You\'re logged in. Your other sessions were signed out for safety.', style: TextStyle(color: Color(0xFF8B9691))),
                 const SizedBox(height: 18),
                 ElevatedButton(onPressed: () => context.go('/dashboard'), child: const Text('Go to dashboard')),
               ],
@@ -98,7 +98,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
             children: [
               const Text('Choose a new password', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
               const SizedBox(height: 6),
-              const Text('At least 8 characters.', style: TextStyle(color: Color(0xFF9BA5A0))),
+              const Text('At least 8 characters.', style: TextStyle(color: Color(0xFF8B9691))),
               if (_error != null) ...[
                 const SizedBox(height: 14),
                 Text(_error!, style: const TextStyle(color: Color(0xFFFF9296))),

@@ -19,6 +19,7 @@ import '../../features/musicians/musicians_screen.dart';
 import '../../features/musicians/musician_detail_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/reviews/review_screen.dart';
+import '../../features/songs/songs_screen.dart';
 
 Widget _shell(Widget screen) => AppShell(child: screen);
 
@@ -84,6 +85,7 @@ GoRouter appRouter(Ref ref) {
         builder: (_, state) => _shell(GigFormScreen(gigId: state.pathParameters['id'])),
       ),
       GoRoute(path: '/musicians', builder: (_, _) => _shell(const MusiciansScreen())),
+      GoRoute(path: '/songs', builder: (_, _) => _shell(const SongsScreen())),
       GoRoute(
         path: '/musicians/:id',
         builder: (_, state) => _shell(MusicianDetailScreen(musicianId: state.pathParameters['id']!)),

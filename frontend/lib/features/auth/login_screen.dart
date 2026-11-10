@@ -59,7 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('Welcome back', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 6),
-                const Text('Log in to find your mix.', style: TextStyle(color: Color(0xFF9BA5A0))),
+                const Text('Log in to find your mix.', style: TextStyle(color: Color(0xFF8B9691))),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
                   Container(
@@ -93,7 +93,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 10),
                 Wrap(alignment: WrapAlignment.center, children: [
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('New here? ', style: TextStyle(color: Color(0xFF9BA5A0)))),
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('New here? ', style: TextStyle(color: Color(0xFF8B9691)))),
                   TextButton(onPressed: () => context.go('/signup'), child: const Text('Create an account')),
                 ]),
                 Center(child: TextButton(onPressed: () => context.go('/forgot-password'), child: const Text('Forgot your password?'))),
@@ -101,7 +101,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: const Color(0x1435D97E), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x5535D97E))),
-                  child: const Text('Demo accounts (password: password123): luna@musika.ph (musician) • sunset@bar.ph (client) • star@label.ph (recruiter)', style: TextStyle(color: Color(0xFF9BA5A0), fontSize: 12.5)),
+                  child: const Text('Demo accounts (password: password123): luna@musika.ph (musician) • sunset@bar.ph (client) • star@label.ph (recruiter)', style: TextStyle(color: Color(0xFF8B9691), fontSize: 12.5)),
                 ),
               ]),
             ),

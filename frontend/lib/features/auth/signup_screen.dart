@@ -70,7 +70,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Text('Join Musika', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white)),
                 const SizedBox(height: 6),
-                const Text('Good music. Great people. Find your mix.', style: TextStyle(color: Color(0xFF9BA5A0))),
+                const Text('Good music. Great people. Find your mix.', style: TextStyle(color: Color(0xFF8B9691))),
                 if (_error != null) ...[
                   const SizedBox(height: 14),
                   Container(
@@ -94,7 +94,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _role == 'musician' ? 'Find gigs and get booked.' : (_role == 'client' ? 'Post gigs and hire musicians.' : 'Discover and invite talent.'),
-                  style: const TextStyle(color: Color(0xFF6F7A75), fontSize: 12.5),
+                  style: const TextStyle(color: Color(0xFF5D6A65), fontSize: 12.5),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -133,7 +133,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 ),
                 const SizedBox(height: 10),
                 Wrap(alignment: WrapAlignment.center, children: [
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('Already have an account? ', style: TextStyle(color: Color(0xFF9BA5A0)))),
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('Already have an account? ', style: TextStyle(color: Color(0xFF8B9691)))),
                   TextButton(onPressed: () => context.go('/login'), child: const Text('Log in')),
                 ]),
               ]),

@@ -7,6 +7,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class MusiciansScreen extends ConsumerStatefulWidget {
   const MusiciansScreen({super.key});
@@ -55,10 +56,11 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
   @override
   Widget build(BuildContext context) => pagePadding(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Musician directory', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.02)),
-          const SizedBox(height: 4),
-          const Text('Discover talent across the Philippines.', style: TextStyle(color: Color(0xFF9BA5A0))),
-          const SizedBox(height: 16),
+          const PageHead(
+            eyebrow: 'The people behind the sound',
+            title: 'Musician directory',
+            subtitle: 'Discover talent across the Philippines.',
+          ),
           Wrap(spacing: 10, runSpacing: 10, children: [
             SizedBox(width: 220, child: TextField(controller: _q, decoration: const InputDecoration(hintText: 'Search name or bio…', prefixIcon: Icon(Icons.search, size: 18)))),
             SizedBox(width: 150, child: TextField(controller: _genre, decoration: const InputDecoration(hintText: 'Genre'))),
@@ -96,26 +98,26 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
                           padding: const EdgeInsets.all(16),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Row(children: [
-                              CircleAvatar(backgroundColor: const Color(0xFF35D97E), child: Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: Color(0xFF06281A), fontWeight: FontWeight.w800))),
+                              CircleAvatar(backgroundColor: const Color(0xFF00E5A0), child: Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: Color(0xFF00281A), fontWeight: FontWeight.w800))),
                               const SizedBox(width: 10),
                               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-                                Text(m.location, style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 12.5)),
+                                Text(m.location, style: const TextStyle(color: Color(0xFF8B9691), fontSize: 12.5)),
                               ])),
                               if (m.available) StatusChip(status: 'open'),
                             ]),
                             const SizedBox(height: 10),
                             Wrap(spacing: 6, children: m.genres.take(3).map((g) => Chip(label: Text(g, style: const TextStyle(fontSize: 11)), visualDensity: VisualDensity.compact)).toList()),
                             const SizedBox(height: 8),
-                            Text(m.bio, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 13)),
+                            Text(m.bio, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF8B9691), fontSize: 13)),
                             const Spacer(),
                             Row(children: [
                               Text(formatPeso(m.rateMin), style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
                               const SizedBox(width: 8),
-                              const Text('•', style: TextStyle(color: Color(0xFF6F7A75))),
+                              const Text('•', style: TextStyle(color: Color(0xFF5D6A65))),
                               const SizedBox(width: 8),
-                              Icon(Icons.star, size: 14, color: m.averageRating == null ? const Color(0xFF6F7A75) : const Color(0xFFF5A524)),
-                              Text(' ${m.averageRating == null ? 'No reviews yet' : m.averageRating!.toStringAsFixed(1)}', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                              Icon(Icons.star, size: 14, color: m.averageRating == null ? const Color(0xFF5D6A65) : const Color(0xFFF5A524)),
+                              Text(' ${m.averageRating == null ? 'No reviews yet' : m.averageRating!.toStringAsFixed(1)}', style: const TextStyle(color: Color(0xFF8B9691))),
                             ]),
                           ]),
                         ),
@@ -127,7 +129,7 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   OutlinedButton(onPressed: _offset == 0 ? null : () { setState(() => _offset = (_offset - _limit).clamp(0, page.total)); _reload(); }, child: const Text('← Previous')),
                   const SizedBox(width: 12),
-                  Text('Page ${_offset ~/ _limit + 1} • ${page.total} musicians', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                  Text('Page ${_offset ~/ _limit + 1} • ${page.total} musicians', style: const TextStyle(color: Color(0xFF8B9691))),
                   const SizedBox(width: 12),
                   OutlinedButton(onPressed: _offset + _limit >= page.total ? null : () { setState(() => _offset += _limit); _reload(); }, child: const Text('Next →')),
                 ]),

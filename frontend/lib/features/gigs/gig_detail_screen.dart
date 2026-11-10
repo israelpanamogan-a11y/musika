@@ -152,7 +152,7 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
             Card(
               child: ListTile(
                 title: Text(a.musicianName ?? 'Musician', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                subtitle: Text('${a.message}\n${a.demoLink ?? ''}', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                subtitle: Text('${a.message}\n${a.demoLink ?? ''}', style: const TextStyle(color: Color(0xFF8B9691))),
                 trailing: trailing,
               ),
             ),
@@ -220,7 +220,7 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                         TextField(controller: _demo, key: const Key('applyDemo'), decoration: const InputDecoration(labelText: 'Demo link (optional)')),
                         if (_applyMsg != null) ...[
                           const SizedBox(height: 10),
-                          Text(_applyMsg!, style: TextStyle(color: _applyOk ? const Color(0xFF7CE8AB) : const Color(0xFFFF9296))),
+                          Text(_applyMsg!, style: TextStyle(color: _applyOk ? const Color(0xFF5CF0BC) : const Color(0xFFFF9296))),
                           if (_applyOk) TextButton(onPressed: () => context.go('/applications/mine'), child: const Text('Go to My applications →')),
                         ],
                         const SizedBox(height: 14),
@@ -268,7 +268,7 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                         children: [
                           StatusChip(status: g.status),
                           const SizedBox(width: 8),
-                          Text(g.genreNeeded, style: const TextStyle(color: Color(0xFF35D97E), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          Text(g.genreNeeded, style: const TextStyle(color: Color(0xFF00E5A0), fontSize: 12.5, fontWeight: FontWeight.w600)),
                           const Spacer(),
                           if (isOwner && g.status == 'open') TextButton(onPressed: () => context.go('/gigs/${g.id}/edit'), child: const Text('Edit')),
                         ],
@@ -279,9 +279,9 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                       Wrap(
                         spacing: 14,
                         children: [
-                          Text('📍 ${g.location}', style: const TextStyle(color: Color(0xFF9BA5A0))),
-                          Text('🗓 ${formatDateShort(g.date)}', style: const TextStyle(color: Color(0xFF9BA5A0))),
-                          Text('By ${g.clientName ?? 'Organizer'} • ${g.applicantCount} $applicantLabel', style: const TextStyle(color: Color(0xFF9BA5A0))),
+                          Text('📍 ${g.location}', style: const TextStyle(color: Color(0xFF8B9691))),
+                          Text('🗓 ${formatDateShort(g.date)}', style: const TextStyle(color: Color(0xFF8B9691))),
+                          Text('By ${g.clientName ?? 'Organizer'} • ${g.applicantCount} $applicantLabel', style: const TextStyle(color: Color(0xFF8B9691))),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -289,7 +289,7 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          const Text('Budget', style: TextStyle(color: Color(0xFF9BA5A0))),
+                          const Text('Budget', style: TextStyle(color: Color(0xFF8B9691))),
                           const Spacer(),
                           Text(formatPeso(g.budget), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                         ],

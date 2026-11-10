@@ -7,6 +7,7 @@ import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -51,10 +52,11 @@ class DashboardScreen extends ConsumerWidget {
             ]);
           }
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Hello, ${user.name}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white, letterSpacing: -0.02)),
-            const SizedBox(height: 4),
-            Text('Role: ${user.role} • ${user.location}', style: const TextStyle(color: Color(0xFF9BA5A0))),
-            const SizedBox(height: 16),
+            PageHead(
+              eyebrow: 'Your workspace',
+              title: 'Hello, ${user.name}',
+              subtitle: 'Role: ${user.role} • ${user.location}',
+            ),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -73,7 +75,7 @@ class DashboardScreen extends ConsumerWidget {
             if (d.recentActivity.isEmpty)
               const EmptyView(title: 'Nothing yet', hint: 'Your latest applications, gigs, and invites land here.')
             else
-              ...d.recentActivity.map((a) => Card(child: ListTile(title: Text(a.toString(), style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)))),
+              ...d.recentActivity.map((a) => Card(child: ListTile(title: Text(a.toString(), style: const TextStyle(color: Color(0xFF8B9691), fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)))),
             const SizedBox(height: 16),
             Wrap(spacing: 10, children: [
               ElevatedButton(onPressed: () => context.go('/gigs'), child: const Text('Browse gigs')),
@@ -101,10 +103,10 @@ class _Stat extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, color: const Color(0xFF35D97E)),
+              Icon(icon, color: const Color(0xFF00E5A0)),
               const SizedBox(height: 8),
               Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
-              Text(label, style: const TextStyle(color: Color(0xFF9BA5A0), fontSize: 12.5), maxLines: 2),
+              Text(label, style: const TextStyle(color: Color(0xFF8B9691), fontSize: 12.5), maxLines: 2),
             ]),
           ),
         ),

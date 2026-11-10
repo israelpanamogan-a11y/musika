@@ -63,6 +63,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  fonts:
+    # Inter variable font (wght 100-900). Weights are applied via
+    # `fontVariations` in the theme, so one file covers the whole scale.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

@@ -123,6 +123,9 @@ cd ..\frontend
 flutter analyze
 flutter test
 # Expected: No issues found; 8 passed
+
+# Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
+flutter test tool/render_preview.dart --update-goldens
 ```
 
 Web build:
@@ -141,7 +144,9 @@ flutter build web --release
 | `backend/tests/` | Pytest suite, self-resetting `musika_test` DB |
 | `frontend/lib/core/` | Theme (Musika brand from old CSS), Dio API client + 401 refresh, token storage, router, shared widgets |
 | `frontend/lib/features/` | Screens: home, gigs, musicians, dashboard, profile, applications, invites, reviews |
-| `docs/` | `lean-canvas.md`, regenerated `openapi.json` |
+| `frontend/assets/fonts/` | Inter variable font (bundled — no CDN dependency) |
+| `frontend/tool/` | Visual-regression renderer (`render_preview.dart`) — see `docs/design-system.md` |
+| `docs/` | `lean-canvas.md`, `design-system.md`, regenerated `openapi.json` |
 | `old files/` | Archived Flask prototype (behavior reference only) |
 
 ## API map (all under `/api/v1`)

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class MyApplicationsScreen extends ConsumerStatefulWidget {
   const MyApplicationsScreen({super.key});
@@ -43,10 +44,10 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
   @override
   Widget build(BuildContext context) => pagePadding(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('My applications', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Colors.white)),
-          const SizedBox(height: 4),
-          const Text('Follow each application until a decision.', style: TextStyle(color: Color(0xFF9BA5A0))),
-          const SizedBox(height: 14),
+          const PageHead(
+            title: 'My applications',
+            subtitle: 'Follow each application until a decision.',
+          ),
           FutureBuilder<MusikaPage<GigApplication>>(
             future: _future,
             builder: (context, snap) {
@@ -58,7 +59,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
                       title: Text(a.gigTitle ?? 'Gig', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                      subtitle: Text(a.message, style: const TextStyle(color: Color(0xFF9BA5A0))),
+                      subtitle: Text(a.message, style: const TextStyle(color: Color(0xFF8B9691))),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         StatusChip(status: a.status),
                         if (a.status == 'pending') ...[
