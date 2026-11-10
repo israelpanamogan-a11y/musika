@@ -1,0 +1,66 @@
+# Render blueprint — lets you create the API + Postgres from this file.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# HOW TO USE
+# 1. Push this repo to GitHub.
+# 2. Render dashboard -> New -> Blueprint -> point at the repo -> Apply.
+# 3. Render will create the Postgres DB and the API service.
+# 4. Fill in the two values marked REPLACE_ME (see deploy.md).
+#
+# NOTE: the web frontend is NOT deployed by this file — Flutter web is a static
+# bundle. Either create a Render Static Site (publish dir: frontend/build/web)
+# or host it on Netlify/Vercel/Cloudflare Pages.
+#
+# IMPORTANT: never commit real secrets. Set them in the Render dashboard
+# (Environment tab), not here.
+
+databases:
+  - name: musika-db
+    databaseName: musika
+    user: musika
+    plan: basic-256mb # smallest paid plan WITH automatic backups
+    postgresMajorVersion: "16"
+    ipAllowList: [] # no public access - the API connects over Render's private network
+
+services:
+  - type: web
+    name: musika-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter # cheapest always-on service
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true # Render generates a random secret for you
+      - key: DATABASE_URL
+        fromDatabase:
+          name: musika-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        # REPLACE_ME: your real web origin, e.g. ["https://musika.ph"]
+        value: '["http://localhost:3000"]'
+      - key: PUBLIC_WEB_URL
+        # REPLACE_ME: your real web URL, used to build password-reset links
+        value: http://localhost:3000
+      - key: EMAIL_PROVIDER
+        value: console # switch to "resend" once you have an API key
+      - key: ACCESS_TOKEN_MINUTES
+        value: "30"
+      - key: REFRESH_TOKEN_DAYS
+        value: "14"
+      - key: AUTH_RATE_LIMIT
+        value: "30"
+      - key: AUTH_RATE_WINDOW
+        value: "60"
+      - key: WRITE_RATE_LIMIT
+        value: "30"
+      - key: WRITE_RATE_WINDOW
+        value: "60"
+      # - key: SENTRY_DSN
+      #   sync: false   # add via the dashboard when you have a Sentry project
+      # - key: RESEND_API_KEY
+      #   sync: false

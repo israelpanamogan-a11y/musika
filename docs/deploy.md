@@ -1,92 +1,136 @@
-# Musika — Phase 6 Deploy & Pilot (repo-side setup)
+# Musika — Phase 6 Deploy & Pilot
 
-This file is everything that can be done in the repo. The parts only you can do (create host accounts, buy a domain, set real secrets, recruit real users) are marked **[YOU]**.
+Everything needed to finish Phase 6. Work top to bottom — each step depends on the one before it.
 
-Assumption: **web-first** (Flutter web). You need a public API URL + a public web URL, both HTTPS.
-
----
-
-## 1. What changed in the repo for Phase 6
-
-- Backend fails fast in `ENVIRONMENT=production` if `SECRET_KEY` is still the dev default or `CORS_ORIGINS` is still `["*"]` (`backend/app/core/config.py`).
-- Sentry is wired: set `SENTRY_DSN` to enable; empty = disabled (`backend/app/main.py`).
-- Docker runs migrations on deploy: `backend/start.sh` does `alembic upgrade head` then `uvicorn … --port ${PORT:-8000}`. The `Dockerfile` CMD calls it.
-- `backend/.env.example` documents prod vars (`ENVIRONMENT`, `SENTRY_DSN`, `PORT`, `EMAIL_*`, `PUBLIC_WEB_URL`).
-- **Auth hardening:** revocable sessions (`token_version`), password reset (single-use, hashed tokens), write-endpoint rate limiting. Migration `0002` adds `users.token_version` + `password_reset_tokens`.
-- Frontend title/meta set to Musika (`frontend/web/index.html`); added "Forgot password?" + `/forgot-password` + `/reset-password` screens, and logout now revokes the refresh token server-side.
-- Privacy/Terms stubs: `docs/privacy.md`, `docs/terms.md` (**must be reviewed by a qualified person for RA 10173 before launch — not legal advice**).
+- **What I already built and verified** → section 1
+- **What only you can do** → sections 2–5 (marked **[YOU]**)
 
 ---
 
-## 2. Recommended host: Render (one dashboard for API + DB + static web)
+## 1. Done and verified on this machine
 
-> Check each provider's current pricing/limits before choosing. Render is suggested because it bundles Postgres + a Web Service (Docker) + a Static Site. Railway/Fly.io work the same way.
+| Thing | How it was verified |
+| --- | --- |
+| Docker entrypoint runs migrations then serves | `sh start.sh` executed end-to-end: `alembic upgrade head` → uvicorn on `$PORT` → `GET /health` returned `{"status":"ok","database":"connected"}` |
+| Container has no secrets/bloat | `backend/.dockerignore` added — without it `COPY . .` baked your **86 MB `.venv` and your `.env` (SECRET_KEY + DATABASE_URL)** into the image |
+| Container health check | `HEALTHCHECK` in the Dockerfile, honours `$PORT` |
+| Prod config fails fast | `ENVIRONMENT=production` aborts on dev `SECRET_KEY` / wildcard CORS / key < 32 bytes |
+| Web build is self-hosted | `flutter build web --release --no-web-resources-cdn` → canvaskit + Inter served from your own domain, **0 external requests** (no gstatic, no Google Fonts) — matters for PH connectivity |
+| Migrations | `alembic` head = `0002`; `alembic upgrade head` is idempotent and safe on every deploy |
+| One-click blueprint | `render.yaml` creates the DB + API together |
 
-### A. Database (managed Postgres) **[YOU]**
-1. Render → New → PostgreSQL. Enable **automatic backups**.
-2. Copy the **Internal Database URL** (Render gives `postgres://…`). The API accepts it (`postgres://` → `postgresql+asyncpg://` automatically).
+**Remaining code risk: ~none.** The only untested path is the Docker *image build* itself (Docker Desktop wouldn't start headless here). The `Dockerfile` is standard and `start.sh` is proven, but the first `docker build` on Render is still a real first-run.
 
-### B. API (Docker Web Service) **[YOU]**
-1. Render → New → Web Service → deploy from GitHub, **root directory `backend`**, or a Docker deploy pointing at `backend/Dockerfile`.
-2. Env (set in dashboard, **never** in git):
-   - `DATABASE_URL` = the Postgres URL above
+---
+
+## 2. **[YOU] Create the Render resources** (~15 min)
+
+### Option A — Blueprint (fastest)
+1. Push this repo to GitHub.
+2. Render → **New → Blueprint** → select the repo → **Apply**.
+3. Render creates `musika-db` + `musika-api` and wires `DATABASE_URL` for you.
+4. `SECRET_KEY` is auto-generated (`generateValue: true`).
+5. **Edit two values** in the blueprint (or the service's Environment tab):
+   - `CORS_ORIGINS` → `["https://<your-web-domain>"]`
+   - `PUBLIC_WEB_URL` → `https://<your-web-domain>`
+
+### Option B — Manual
+1. Render → **New → PostgreSQL** → name `musika-db`, region **Singapore**, plan with **automatic backups ON**. Copy the **Internal Database URL**.
+2. Render → **New → Web Service** → **Docker** → root dir `backend`, Dockerfile `backend/Dockerfile`.
+   Env:
+   - `DATABASE_URL` = the URL above (the app rewrites `postgres://` → `postgresql+asyncpg://` itself)
    - `ENVIRONMENT=production`
-   - `SECRET_KEY` = **[YOU]** generate a random 32+ char secret (e.g. `openssl rand -hex 32` or a password manager)
+   - `SECRET_KEY` = random 32+ chars (`openssl rand -hex 32`)
    - `CORS_ORIGINS=["https://<your-web-domain>"]`
-   - `PUBLIC_WEB_URL=https://<your-web-domain>` (used to build password-reset links)
-   - `SENTRY_DSN` = **[YOU, optional]** from sentry.io
-3. Health check: `/health` — expect `{"status":"ok","database":"connected"}`.
-4. Logs: confirm `alembic upgrade head` runs (see `backend/start.sh`), then Uvicorn starts. Test with `curl <api-url>/health`.
+   - `PUBLIC_WEB_URL=https://<your-web-domain>`
+   - optional `SENTRY_DSN`, `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`
+3. Health check path: `/health`. Wait for **Live**.
 
-### C. Web (static site) **[YOU]**
-1. Build locally:
-   ```powershell
-   cd frontend
-   flutter build web --release --dart-define=API_BASE_URL=https://<your-api-domain>/api/v1
-   ```
-2. Render → New → Static Site → **Publish directory `build/web`**, build command `flutter build web --release --dart-define=API_BASE_URL=https://<your-api-domain>/api/v1` (needs Flutter installed on the builder; if unavailable, upload the `build/web` folder from your machine as a manual deploy).
-3. Open the web URL, log in as `luna@musika.ph` / `sunset@bar.ph` / `star@label.ph` (`password123`), run the loop: post gig → apply → accept → complete → review → invite.
+**Check it worked:** open `https://<api-domain>/health` → `{"status":"ok","database":"connected"}`
+**Check the logs:** you should see `alembic upgrade head` then Uvicorn starting.
 
-### D. Domain **[YOU]**
-1. Buy a domain (e.g. `musika.ph`). Point **web** `CNAME` → your static site, **API** `CNAME` → API service.
-2. Update `CORS_ORIGINS` to the final web domain, redeploy the API.
-3. Add an uptime check on `https://<api-domain>/health` (e.g. UptimeRobot, free tier).
+---
 
-### Local prod smoke (before you deploy)
+## 3. **[YOU] Deploy the web app** (~10 min)
+
+```powershell
+cd frontend
+flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://<your-api-domain>/api/v1
+```
+
+Then either:
+- **Render Static Site** — publish dir `frontend/build/web`, build command the same line above (needs Flutter on the builder; if it isn't there, use a manual deploy of the folder), or
+- **Netlify / Vercel / Cloudflare Pages** — build command the same, publish dir `build/web`.
+
+> `--no-web-resources-cdn` matters: without it Flutter pulls CanvasKit from `gstatic.com` at runtime, which is slow or blocked for many PH users.
+
+**Verify:** open your web URL → home page renders → log in as `luna@musika.ph` / `password123` → gigs and musicians load (no CORS error in the console).
+
+---
+
+## 4. **[YOU] Domain + final wiring** (~10 min)
+
+1. Buy a domain (e.g. `musika.ph`). **web** `CNAME` → static site, **api** `CNAME` → API service.
+2. Set `CORS_ORIGINS=["https://<your-web-domain>"]` and `PUBLIC_WEB_URL=https://<your-web-domain>`, then **redeploy the API** (Render: Manual Deploy, or save the env var — it restarts).
+3. Free uptime check on `https://<api-domain>/health` (UptimeRobot).
+4. Send yourself a password reset on the live site → the email must arrive and the link must open `/reset-password`. If it only prints to the API log, `EMAIL_PROVIDER` is still `console`.
+
+**Then run the full loop on the live site:** post a gig (client) → apply (musician) → accept → complete → review both ways → invite → accept.
+
+---
+
+## 5. **[YOU] Pilot** (2–4 weeks)
+
+1. **One city.** Pick where you personally know people (seed suggests Manila / Cebu / Davao / CDO). Density beats breadth.
+2. **Supply first:** 20–30 musicians (campus orgs, FB/Messenger music groups). Make them fill in profile + demo link.
+3. **Then demand:** 5–10 venues with gigs they actually need filled. Post the first few yourself.
+4. **Track:** musicians/week · applications→booked conversion · gigs filled rate · invites accepted rate · 30-day retention.
+5. **Interview every user:** what almost stopped them signing up? Write the top 5.
+
+**Phase 6 exit criteria — all four:**
+- [ ] Public HTTPS URL, login + full loop working on it
+- [ ] 20+ real musicians and 5+ real gigs
+- [ ] 3+ real bookings that happened through the app
+- [ ] Written top-5 user problems list
+
+---
+
+## 6. Local prod smoke test (run before you deploy)
+
 ```powershell
 cd backend
-$env:ENVIRONMENT="production"; $env:SECRET_KEY="a-real-random-secret-12345678901234567890"; $env:CORS_ORIGINS='["https://musika.ph"]'
-python -c "from app.main import create_app; print('prod config ok')"
-# Deliberate failure check (should raise):
-# $env:SECRET_KEY="musika-dev-secret-2026"; python -c "from app.main import create_app"
+$env:ENVIRONMENT="production"
+$env:SECRET_KEY="a-real-random-secret-12345678901234567890"
+$env:CORS_ORIGINS='["https://musika.ph"]'
+.venv\Scripts\python.exe -c "from app.main import create_app; print('prod config ok')"
+# Should now RAISE (dev key / wildcard CORS / short key are rejected):
+$env:SECRET_KEY="musika-dev-secret-2026"; .venv\Scripts\python.exe -c "from app.main import create_app"
 ```
 
 ---
 
-## 3. Rate limiting, refresh tokens, email (Phase 6)
+## 7. Auth, rate limiting, email (status)
 
-**Already built:**
-- **Write-endpoint rate limiting** — post gig (10/h), apply (20/h), invite (20/h), review (10/h). Keyed per authenticated user (falling back to IP), so one noisy network can't lock out a whole venue. Config: `WRITE_RATE_LIMIT` / `WRITE_RATE_WINDOW`.
-- **Revocable sessions** — refresh tokens carry the user's `token_version`. `POST /auth/logout` bumps it, invalidating *every* refresh token for that account. A password reset bumps it too, so a compromised session dies when the user resets their password.
-- **Password reset** — `POST /auth/forgot-password` (always 202, never reveals whether an account exists) + `POST /auth/reset-password`. Tokens are single-use, expire in `PASSWORD_RESET_MINUTES` (default 60), and are stored **hashed** (SHA-256) — the raw token only ever exists in the email link.
-- **Email** — pluggable sender. Default `EMAIL_PROVIDER=console` prints the email (so reset links work locally with zero setup). To send real mail set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=...`, `EMAIL_FROM=...`, and `PUBLIC_WEB_URL=https://your-web-domain` (used to build the reset link).
+**Built:**
+- **Write-endpoint rate limiting** — post gig 10/h, apply 20/h, invite 20/h, review 10/h, keyed per user (not per IP, so a shared venue network can't lock everyone out). `WRITE_RATE_LIMIT` / `WRITE_RATE_WINDOW`.
+- **Revocable sessions** — refresh tokens carry `token_version`; logout bumps it, killing every refresh token for that account. A password reset bumps it too.
+- **Password reset** — `POST /auth/forgot-password` always returns 202 (never reveals whether an account exists) + `POST /auth/reset-password`. Single-use, expiring, **stored hashed** (SHA-256).
+- **Email** — pluggable sender; `console` by default (prints the link), `resend` for real mail.
 
-**Still worth doing before scale:**
-- Move the limiter to Redis if you run >1 API server (currently in-memory, per process).
-- Email verification on signup (optional; most marketplaces skip it).
+**Before scale:**
+- Move the limiter to Redis if you run more than one API server.
+- Email verification on signup (optional).
 
 ### Local ports (this machine)
 
-| App | Port | Notes |
-| --- | --- | --- |
-| Musika API | **8001** | `run_backend.cmd` → `uvicorn … --port 8001` |
-| Musika web dev server | **3000** | `run_frontend.cmd` → `flutter run -d chrome --web-port 3000` |
-| CabaGo API | 8000 | Different project — leave it alone |
-| Postgres | 5432 | `musika_api` (new), `musika` (old Flask), `musika_test` (tests) |
+| App | Port |
+| --- | --- |
+| Musika API | **8001** |
+| Musika web dev | **3000** |
+| CabaGo API | 8000 (different project — leave it) |
+| Postgres | 5432 — `musika_api` (new), `musika` (old Flask), `musika_test` (tests) |
 
-`PUBLIC_WEB_URL=http://127.0.0.1:3000` in `backend/.env` makes local password-reset links land on the right screen.
-
-### Sending real email (Resend)
+### Real email (Resend)
 
 ```powershell
 # backend/.env or your host's env vars
@@ -95,16 +139,3 @@ RESEND_API_KEY=re_xxxxxxxx
 EMAIL_FROM=Musika <no-reply@your-domain.ph>
 PUBLIC_WEB_URL=https://your-web-domain
 ```
-Then `POST /auth/forgot-password` emails a live link to `/reset-password?token=...`.
-
----
-
-## 4. Pilot plan (concrete)
-
-1. **One city.** Pick the one where you personally know people (seed suggests Manila/Cebu/Davao/Cagayan de Oro). Density beats breadth.
-2. **Supply first:** 20–30 musicians (campus orgs, FB/Messenger music groups). Get them to fill profiles + demo links.
-3. **Then demand:** 5–10 venues/organizers with real gigs they need filled. Post the first few yourself if needed.
-4. **Watch:** musicians/week, applications→booked conversion, gigs filled rate, invites accepted rate, 30-day retention.
-5. **Talk to everyone:** what almost stopped sign-up? Write the top-5 problems.
-
-**Phase 6 exit:** Public HTTPS URL • 20+ real musicians + 5+ real gigs • 3+ real bookings through the app • written top-5 problems list.

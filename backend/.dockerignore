@@ -1,0 +1,49 @@
+# Keep the build context small and never ship secrets inside the image.
+# Without this, `COPY . .` would bake .venv (86MB) and .env (SECRET_KEY,
+# DATABASE_URL) into the image.
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Tests (not needed at runtime)
+tests/
+pytest.ini
+.pytest_cache/
+
+# Docs / local tooling
+README.md
+scripts/
+
+# Alembic stays (migrations run on deploy), but drop local artifacts
+alembic/__pycache__/
+
+# VCS / IDE
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+docker-compose.yml

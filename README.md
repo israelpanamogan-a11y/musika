@@ -70,6 +70,12 @@ docker compose exec api alembic upgrade head
 docker compose exec api python -m app.seed
 ```
 
+Production build (self-hosted, no CDN — see `docs/deploy.md`):
+```powershell
+cd frontend
+flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://<your-api-domain>/api/v1
+```
+
 ### 4 — Frontend: deps + run in Chrome
 ```powershell
 cd ..\frontend
