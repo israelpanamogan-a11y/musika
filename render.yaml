@@ -5,7 +5,9 @@
 # 1. Push this repo to GitHub.
 # 2. Render dashboard -> New -> Blueprint -> point at the repo -> Apply.
 # 3. Render will create the Postgres DB and the API service.
-# 4. Fill in the two values marked REPLACE_ME (see deploy.md).
+# 4. The env vars below are already set for musika.ph. If you use a different
+#    domain, edit CORS_ORIGINS + PUBLIC_WEB_URL here (or in the Render
+#    dashboard afterwards) and redeploy the API.
 #
 # NOTE: the web frontend is NOT deployed by this file — Flutter web is a static
 # bundle. Either create a Render Static Site (publish dir: frontend/build/web)
@@ -41,11 +43,11 @@ services:
           name: musika-db
           property: connectionString
       - key: CORS_ORIGINS
-        # REPLACE_ME: your real web origin, e.g. ["https://musika.ph"]
-        value: '["http://localhost:3000"]'
+        # Your real web origin. Change if you use a different domain.
+        value: '["https://musika.ph"]'
       - key: PUBLIC_WEB_URL
-        # REPLACE_ME: your real web URL, used to build password-reset links
-        value: http://localhost:3000
+        # Used to build password-reset links in emails.
+        value: https://musika.ph
       - key: EMAIL_PROVIDER
         value: console # switch to "resend" once you have an API key
       - key: ACCESS_TOKEN_MINUTES
