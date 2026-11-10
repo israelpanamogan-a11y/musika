@@ -65,7 +65,7 @@ class DashboardScreen extends ConsumerWidget {
                 crossAxisCount: isPhone(context) ? 2 : 3,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                mainAxisExtent: 120,
+                mainAxisExtent: 142,
               ),
               itemBuilder: (_, i) => tiles[i],
             ),

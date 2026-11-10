@@ -85,10 +85,12 @@ class HomeHero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
               children: [
                 const Text('★★★★★', style: TextStyle(fontSize: 13, color: MusikaColors.accent, letterSpacing: 2)),
-                const SizedBox(width: 10),
                 Text(
                   '12,000+ artists. One shared rhythm.',
                   style: TextStyle(

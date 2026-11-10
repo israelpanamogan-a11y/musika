@@ -126,13 +126,14 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  OutlinedButton(onPressed: _offset == 0 ? null : () { setState(() => _offset = (_offset - _limit).clamp(0, page.total)); _reload(); }, child: const Text('← Previous')),
-                  const SizedBox(width: 12),
-                  Text('Page ${_offset ~/ _limit + 1} • ${page.total} musicians', style: const TextStyle(color: Color(0xFF8B9691))),
-                  const SizedBox(width: 12),
-                  OutlinedButton(onPressed: _offset + _limit >= page.total ? null : () { setState(() => _offset += _limit); _reload(); }, child: const Text('Next →')),
-                ]),
+                Pagination(
+                  offset: _offset,
+                  limit: _limit,
+                  total: page.total,
+                  unit: 'musicians',
+                  onPrevious: () { setState(() => _offset = (_offset - _limit).clamp(0, page.total)); _reload(); },
+                  onNext: () { setState(() => _offset += _limit); _reload(); },
+                ),
               ]);
             },
           ),

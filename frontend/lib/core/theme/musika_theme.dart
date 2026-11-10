@@ -185,14 +185,23 @@ class Eyebrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (dot) ...[
-            Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            Container(
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
             const SizedBox(width: 9),
           ],
-          Text(
-            text.toUpperCase(),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color).withWeight(FontWeight.w700),
+          // Flexible so a long eyebrow can wrap instead of overflowing a phone.
+          Flexible(
+            child: Text(
+              text.toUpperCase(),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color).withWeight(FontWeight.w700),
+            ),
           ),
         ],
       );

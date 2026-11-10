@@ -280,6 +280,56 @@ void main() {
     await expectLater(find.byType(LoginScreen), matchesGoldenFile('preview/login.png'));
   });
 
+  testWidgets('render home at phone width', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await loader.load();
+    await icons.load();
+
+    final dio = Dio();
+    dio.options.baseUrl = 'http://test/api/v1';
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (options.path.contains('/musicians')) {
+            handler.resolve(Response(requestOptions: options, statusCode: 200, data: _musicians));
+          } else if (options.path.contains('/gigs')) {
+            handler.resolve(Response(requestOptions: options, statusCode: 200, data: _gigs));
+          } else {
+            handler.next(options);
+          }
+        },
+      ),
+    );
+
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const AppShell(child: HomeScreen())),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioProvider.overrideWithValue(dio)],
+        child: MaterialApp.router(theme: musikaTheme(), routerConfig: router),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await expectLater(
+      find.byType(AppShell),
+      matchesGoldenFile('preview/home-phone.png'),
+    );
+  });
+
   testWidgets('render footer', (tester) async {
     tester.view.physicalSize = const Size(1440, 620);
     tester.view.devicePixelRatio = 1.0;

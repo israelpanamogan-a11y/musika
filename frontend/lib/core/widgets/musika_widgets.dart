@@ -119,6 +119,57 @@ class StatusChip extends StatelessWidget {
 /// Responsive helpers.
 bool isPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 640;
 
+/// Previous / Next pager. Wraps instead of overflowing on a phone.
+class Pagination extends StatelessWidget {
+  final int offset;
+  final int limit;
+  final int total;
+  final String unit;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+
+  const Pagination({
+    super.key,
+    required this.offset,
+    required this.limit,
+    required this.total,
+    required this.unit,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final page = offset ~/ limit + 1;
+    final pages = ((total + limit - 1) ~/ limit).clamp(1, 999);
+    final label = Text(
+      'Page $page of $pages • $total $unit',
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.muted),
+    );
+    final prev = OutlinedButton(onPressed: offset == 0 ? null : onPrevious, child: const Text('← Previous'));
+    final next = OutlinedButton(onPressed: offset + limit >= total ? null : onNext, child: const Text('Next →'));
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth < 460) {
+          return Column(children: [
+            prev,
+            const SizedBox(height: 8),
+            label,
+            const SizedBox(height: 8),
+            next,
+          ]);
+        }
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [prev, const SizedBox(width: 12), label, const SizedBox(width: 12), next],
+        );
+      },
+    );
+  }
+}
+
 /// Dropdown that matches the bordered filter fields (no default underline).
 class FilterDropdown<T> extends StatelessWidget {
   final T value;

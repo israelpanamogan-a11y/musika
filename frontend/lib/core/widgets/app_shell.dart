@@ -44,6 +44,7 @@ class AppShell extends ConsumerWidget {
 
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 900;
+    final tiny = width < 480;
 
     final links = <Widget>[
       navLink('Hire musicians', '/musicians'),
@@ -74,11 +75,11 @@ class AppShell extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1240),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                  padding: EdgeInsets.symmetric(horizontal: tiny ? 14 : 28, vertical: 16),
                   child: Row(
                     children: [
                       GestureDetector(onTap: () => context.go('/'), child: const MusikaLogo(height: 21)),
-                      const SizedBox(width: 40),
+                      SizedBox(width: tiny ? 10 : 40),
                       if (!compact)
                         Expanded(
                           child: SingleChildScrollView(
@@ -93,48 +94,73 @@ class AppShell extends ConsumerWidget {
                           cursor: SystemMouseCursors.click,
                           child: GestureDetector(
                             onTap: () => context.go('/login'),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              child: Text('Log in', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: MusikaColors.text, fontWeight: FontWeight.w500)),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: tiny ? 8 : 14, vertical: 8),
+                              child: Text('Log in', style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: MusikaColors.text, fontWeight: FontWeight.w500)),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: tiny ? 4 : 8),
                         ElevatedButton(
                           onPressed: () => context.go('/signup'),
                           style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            padding: EdgeInsets.symmetric(horizontal: tiny ? 14 : 20, vertical: 12),
                             textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
                           ),
-                          child: const Text('Join Musika'),
+                          child: Text(tiny ? 'Join' : 'Join Musika'),
                         ),
                       ] else ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: MusikaColors.panel,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: MusikaColors.border),
+                        // On a narrow phone the name chip would overflow the bar,
+                        // so show an avatar instead; the full name lives in the menu.
+                        if (!tiny)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: MusikaColors.panel,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: MusikaColors.border),
+                            ),
+                            child: Text(
+                              user.name,
+                              style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.text, fontWeight: FontWeight.w500),
+                            ),
                           ),
-                          child: Text(
-                            user.name,
-                            style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.text, fontWeight: FontWeight.w500),
+                        if (!tiny) const SizedBox(width: 10),
+                        if (tiny)
+                          CircleAvatar(
+                            radius: 15,
+                            backgroundColor: MusikaColors.accent,
+                            child: Text(
+                              user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                              style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w700, color: MusikaColors.accentInk),
+                            ),
+                          )
+                        else
+                          OutlinedButton(
+                            onPressed: () async {
+                              await ref.read(authProvider.notifier).logout();
+                              if (context.mounted) context.go('/');
+                            },
+                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
+                            child: const Text('Log out'),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        OutlinedButton(
-                          onPressed: () async {
-                            await ref.read(authProvider.notifier).logout();
-                            if (context.mounted) context.go('/');
-                          },
-                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
-                          child: const Text('Log out'),
-                        ),
                         if (compact)
                           PopupMenuButton<String>(
                             color: MusikaColors.panel,
-                            onSelected: (v) => context.go(v),
+                            onSelected: (v) async {
+                              if (v == '__logout') {
+                                await ref.read(authProvider.notifier).logout();
+                                if (context.mounted) context.go('/');
+                                return;
+                              }
+                              context.go(v);
+                            },
                             itemBuilder: (_) => [
+                              if (tiny)
+                                PopupMenuItem(
+                                  enabled: false,
+                                  child: Text(user.name, style: const TextStyle(color: MusikaColors.muted)),
+                                ),
                               const PopupMenuItem(value: '/', child: Text('Home')),
                               const PopupMenuItem(value: '/gigs', child: Text('Find gigs')),
                               const PopupMenuItem(value: '/musicians', child: Text('Hire musicians')),
@@ -143,6 +169,7 @@ class AppShell extends ConsumerWidget {
                               if (user.role == 'musician') const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
                               if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
                               if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/new', child: Text('Post gig')),
+                              if (tiny) const PopupMenuItem(value: '__logout', child: Text('Log out')),
                             ],
                           ),
                       ],
@@ -276,8 +303,10 @@ class SiteFooter extends StatelessWidget {
                 LayoutBuilder(
                   builder: (context, c) {
                     final left = Text('© 2026 Musika. All sounds welcome.', style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: MusikaColors.muted2));
-                    final right = Row(
-                      mainAxisSize: MainAxisSize.min,
+                    // Wrap so the links reflow on a phone instead of overflowing.
+                    final right = Wrap(
+                      spacing: 18,
+                      runSpacing: 6,
                       children: [
                         _FootLink('Privacy policy', '/'),
                         _FootLink('Terms of service', '/'),
@@ -325,14 +354,11 @@ class _FootLink extends StatelessWidget {
   const _FootLink(this.label, this.path);
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(left: 18),
-        child: GestureDetector(
-          onTap: () => context.go(path),
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: MusikaColors.muted2)),
-          ),
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => context.go(path),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Text(label, style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: MusikaColors.muted2)),
         ),
       );
 }
