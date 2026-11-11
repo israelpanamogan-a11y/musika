@@ -17,13 +17,14 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Backend unit + integration | `pytest -q` | **61 passed**, 0 failed |
 | Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
 | Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
+| Feature audit (every endpoint the UI uses) | `python scripts/feature_audit.py` | **29 / 29 passed** |
 | Frontend widget tests | `flutter test` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **20 / 20 passed** |
 
-**Total automated checks: 168** (61 + 21 + 9 + 8 + 45 + 24), plus 20 manual cases.
+**Total automated checks: 197** (61 + 21 + 9 + 29 + 8 + 45 + 24), plus 20 manual cases.
 
 ---
 
@@ -88,6 +89,23 @@ login works · logout returns 200 · refresh token revoked after logout · acces
 token still valid until it expires · forgot-password returns 202 · unknown
 email also returns 202 (no account enumeration) · reset token stored as a
 64-character hash · invalid reset token rejected · short password rejected.
+
+### Feature audit — 29 / 29 passed
+
+`backend/scripts/feature_audit.py` calls **every endpoint the web UI calls**,
+as each role, against the live database — and checks not just the status code
+but that the data is right. It covers:
+
+| Area | Checks |
+| --- | --- |
+| Public surfaces | Gig board, musician directory, search + filters on both |
+| Musician | Profile read and update, my applications, invites received, dashboard |
+| Client | Post a gig, gig detail, edit gig, dashboard |
+| Recruiter | Dashboard, invites sent |
+| The full loop | Apply → client sees applicants → accept → gig is `booked` → complete → both sides review → musician's average rating updates |
+| Permission guards | Musician cannot post a gig (403) · client cannot apply (403) · non-owner cannot see applicants (403) · anonymous dashboard refused (401) · a settled application cannot be withdrawn (409) · a completed gig cannot be cancelled (409) |
+
+This is the layer that answers "does every screen have real data behind it".
 
 ---
 
@@ -223,12 +241,19 @@ requests** and loads CanvasKit and the Inter font from its own origin.
 
 ## 9. Known limitations of the test suite
 
-- The acceptance scripts need a running API and a seeded database; they are
-  not part of `pytest` because they test over HTTP rather than in-process.
+- The acceptance scripts and the feature audit need a running API and a
+  seeded database; they are not part of `pytest` because they test over HTTP
+  rather than in-process.
 - The rate limiter is per-process, so the limiter tests assert behaviour within
   one process rather than across a distributed deployment.
 - There is no load or performance testing. The system is designed for the
   scale of a classroom demonstration, not production traffic.
-- There is no automated browser (end-to-end UI) test; the frontend tests are
-  widget-level, and the interface is verified by the manual cases and the
-  visual baselines.
+- There is no automated browser (end-to-end UI) test. The frontend tests are
+  widget-level; the screens were additionally checked by loading every route
+  in a real browser (all 13 routes mount with **zero console errors and zero
+  failed requests**), but clicking through every form in an automated browser
+  was not part of the suite. The forms themselves are covered by the widget
+  tests, which assert the exact requests the screens make.
+- `flutter test` mocks the HTTP client, so the front end cannot be tested
+  against the live API from inside a widget test. That is why the live checks
+  live in the backend scripts, which use the real network.
