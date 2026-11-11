@@ -10,11 +10,15 @@ health -> login -> post gig -> apply -> accept (auto-book + auto-reject)
 -> permission walls -> per-role dashboards -> withdraw.
 """
 import json
+import os
 import urllib.error
 import urllib.request
 
-BASE = "http://127.0.0.1:8001/api/v1"
-ROOT = "http://127.0.0.1:8001"
+# Point at a different API with MUSIKA_API=http://127.0.0.1:8021 (used by the
+# clean-setup check, which runs the API on a scratch port).
+HOST = os.environ.get("MUSIKA_API", "http://127.0.0.1:8001")
+BASE = HOST.rstrip("/") + "/api/v1"
+ROOT = HOST.rstrip("/")
 PASSWORD = "password123"
 
 

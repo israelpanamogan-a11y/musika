@@ -10,13 +10,17 @@ requests are rejected.
 """
 import asyncio
 import json
+import os
 import urllib.error
 import urllib.request
 
 import asyncpg
 
-BASE = "http://127.0.0.1:8001/api/v1"
-ROOT = "http://127.0.0.1:8001"
+# Point at a different API with MUSIKA_API=http://127.0.0.1:8021 (used by the
+# clean-setup check, which runs the API on a scratch port).
+HOST = os.environ.get("MUSIKA_API", "http://127.0.0.1:8001")
+BASE = HOST.rstrip("/") + "/api/v1"
+ROOT = HOST.rstrip("/")
 PASSWORD = "password123"
 
 
@@ -68,7 +72,14 @@ ok("unknown email also returns 202 (no enumeration)", s == 202, str(s))
 
 
 async def token_row():
-    conn = await asyncpg.connect("postgresql://postgres:postgres@localhost:5432/musika_api")
+    # Read the same database the API is using, so this check works against a
+    # scratch database (clean-setup check) as well as the normal one.
+    dsn = os.environ.get(
+        "DATABASE_URL",
+        "postgresql://postgres:postgres@localhost:5432/musika_api",
+    )
+    dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+    conn = await asyncpg.connect(dsn)
     row = await conn.fetchrow(
         "SELECT token_hash, expires_at FROM password_reset_tokens WHERE user_id = "
         "(SELECT id FROM users WHERE email = $1) ORDER BY created_at DESC LIMIT 1",

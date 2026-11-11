@@ -77,16 +77,22 @@ or declines.
 
 ## Fastest way to run it
 
-Two double-clickable scripts. The first one creates the venv and installs
-everything on first run.
+**One double-clickable script** — it checks PostgreSQL, starts the API, waits
+for it to be healthy, then opens the web app:
+
+```powershell
+run_all.cmd
+```
+
+Then open **http://127.0.0.1:3000** and log in with `luna@musika.ph` /
+`password123`.
+
+Prefer to run the two halves separately? Both are double-clickable too:
 
 ```powershell
 run_backend.cmd     # API  -> http://127.0.0.1:8001/docs
 run_frontend.cmd    # Web  -> http://127.0.0.1:3000  (opens Chrome)
 ```
-
-Run them in **two separate windows**. Log in with `luna@musika.ph` /
-`password123`.
 
 > **Ports:** Musika uses **8001** for the API and **3000** for the Flutter web
 > dev server, because another project on this machine already owns port 8000.
@@ -306,3 +312,19 @@ not travel: virtual environments, `__pycache__`, `frontend/build`,
 history), `.git`, and any `.env` file. It also scans the text files for
 credential-shaped assignments and fails if it finds one, so
 `backend/.env.example` is the only environment file in the submission.
+
+## Clean-setup check
+
+```powershell
+python scripts/clean_setup_check.py
+```
+
+This is the "does it work on a clean machine?" test, and it is done against
+the artefact that is actually submitted: it packages the project, unpacks it
+into a scratch directory, creates an **empty database**, creates a **fresh
+virtualenv**, installs the requirements from scratch, copies `.env.example` to
+`.env`, runs the migrations, seeds, runs the whole test suite, starts the API
+on a scratch port and runs both acceptance scripts, and finally builds the web
+bundle. It then drops the scratch database and removes the directory.
+
+Run it before the defense and before you submit.

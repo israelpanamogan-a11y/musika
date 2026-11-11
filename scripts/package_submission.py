@@ -34,6 +34,7 @@ ALLOW_DIR_NAMES = {"build"}  # only if under docs/
 INCLUDE_TOP = [
     "README.md",
     ".gitignore",
+    "run_all.cmd",
     "run_backend.cmd",
     "run_frontend.cmd",
     "backend/app",
