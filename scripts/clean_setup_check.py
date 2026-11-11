@@ -235,15 +235,28 @@ def main() -> int:
         if not flutter:
             step("flutter build web", False, "flutter not on PATH - skipped")
         else:
+            pg = run([flutter, "pub", "get"], SCRATCH / "frontend", timeout=900)
+            step("flutter pub get succeeds", pg.returncode == 0, output_tail(pg, 3))
             b = run(
                 [flutter, "build", "web", "--release", "--no-web-resources-cdn",
                  "--dart-define=API_BASE_URL=http://127.0.0.1:8021/api/v1"],
                 SCRATCH / "frontend", timeout=1800,
             )
-            step("flutter build web succeeds", b.returncode == 0,
-                 (b.stdout or "")[-200:] if b.returncode else "")
+            step("flutter build web succeeds", b.returncode == 0, output_tail(b, 3))
+            web = SCRATCH / "frontend" / "build" / "web"
             step("web bundle contains the bundled font",
-                 (SCRATCH / "frontend" / "build" / "web" / "assets" / "assets" / "fonts" / "Inter-Regular.ttf").exists())
+                 (web / "assets" / "assets" / "fonts" / "Inter-Regular.ttf").exists())
+            # --no-web-resources-cdn bundles canvaskit locally. The gstatic URL
+            # still appears in the bootstrap source, but only on the branch that
+            # is disabled by useLocalCanvasKit - so assert on that flag and on
+            # the presence of the local files, not on the absence of a string.
+            step("web bundle contains canvaskit locally",
+                 (web / "canvaskit" / "canvaskit.wasm").exists())
+            bundle_js = web / "flutter_bootstrap.js"
+            bootstrap = bundle_js.read_text(encoding="utf-8", errors="ignore") if bundle_js.exists() else ""
+            step("web bundle is configured to use the local canvaskit",
+                 '"useLocalCanvasKit":true' in bootstrap,
+                 "" if '"useLocalCanvasKit":true' in bootstrap else "useLocalCanvasKit is not set")
 
     # --- summary ------------------------------------------------------------
     print("\n=== Summary ===")

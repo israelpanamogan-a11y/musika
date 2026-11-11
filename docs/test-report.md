@@ -18,10 +18,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
 | Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
 | Frontend widget tests | `flutter test` | **8 passed**, 0 failed |
+| Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
+| Clean-setup verification | `python scripts/clean_setup_check.py` | **19 / 19 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **20 / 20 passed** |
 
-**Total automated checks: 99** (61 + 21 + 9 + 8), plus 20 manual cases.
+**Total automated checks: 163** (61 + 21 + 9 + 8 + 45 + 19), plus 20 manual cases.
 
 ---
 
@@ -111,6 +113,19 @@ the normal test pass, and are regenerated with
 `flutter test tool/render_preview.dart --update-goldens` after a design
 change.
 
+### Responsive tests — 45 passed
+
+`frontend/test/responsive_test.dart` renders **every screen** at **four
+viewport widths** (360×800, 390×844, 768×1024, 1440×900) for **all three
+roles**. Flutter's test framework fails on a `RenderFlex` overflow, so this is
+a hard guarantee rather than a visual check. The test loads the real bundled
+Inter font first, because `flutter test` otherwise substitutes a wider
+placeholder font and every measurement would be wrong.
+
+This suite found six genuine layout bugs at phone width: the header bar, the
+footer link row, the `Eyebrow` label, the hero rating line, the pagination
+control on two screens, and the dashboard statistic cards.
+
 ---
 
 ## 5. Manual test cases
@@ -148,7 +163,56 @@ personal information is collected.
 
 ---
 
-## 8. Known limitations of the test suite
+## 8. Clean-setup verification
+
+The project plan requires that "all automated tests pass on a clean setup" and
+that a clean-setup run is done "following the README step by step".
+`scripts/clean_setup_check.py` performs that run **against the artefact that is
+actually submitted**, not against the working copy:
+
+1. Builds the submission package (`scripts/package_submission.py`)
+2. Unpacks it into a scratch directory
+3. Creates a **brand-new, empty** database
+4. Creates a **fresh virtualenv** and installs the requirements from scratch
+5. Copies `.env.example` to `.env`, pointing at the new database
+6. Runs `alembic upgrade head` on the empty database
+7. Runs `python -m app.seed`
+8. Runs the whole test suite
+9. Starts the API on a scratch port and runs both acceptance scripts
+10. Runs `flutter pub get` and `flutter build web`
+
+**Result: 19/19 steps passed.** The submitted package installs, migrates,
+seeds, tests, serves and builds on a machine that has never seen it.
+
+### A real bug this found
+
+The first clean-setup run failed at step 9. The cause was a genuine defect in
+the project, not in the check:
+
+`backend/tests/conftest.py` chose the test database with
+`os.environ.setdefault("DATABASE_URL", ".../musika_test")`. Because the test
+fixture drops and recreates every table, that meant that **exporting
+`DATABASE_URL` in a shell was enough to make the test suite wipe the
+development database** — destroying the seeded demo data. The clean-setup run
+hit exactly this: pytest emptied the seeded database, so the acceptance script
+then failed to log in.
+
+The fix was to make the test database *mandatory* rather than a default:
+
+```python
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/musika_test",
+)
+```
+
+This was verified by running the suite with `DATABASE_URL` exported at the
+development database and confirming the seeded row counts were unchanged
+afterwards.
+
+---
+
+## 9. Known limitations of the test suite
 
 - The acceptance scripts need a running API and a seeded database; they are
   not part of `pytest` because they test over HTTP rather than in-process.
