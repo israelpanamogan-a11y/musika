@@ -1,0 +1,42 @@
+# Netlify configuration for the Musika web front end.
+#
+# Musika uses path-based URLs (/gigs, /dashboard, /musicians/:id), so every
+# unknown path has to fall back to index.html or a browser refresh 404s.
+#
+# Deploy with:
+#   npm i -g netlify-cli
+#   netlify deploy --build --dir frontend/build/web
+
+[build]
+  command = "cd frontend && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=https://YOUR-API-DOMAIN/api/v1"
+  publish = "frontend/build/web"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA fallback.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Never rewrite real asset requests.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/canvaskit/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"

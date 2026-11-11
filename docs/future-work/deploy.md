@@ -32,7 +32,15 @@
 1. **Database** — managed PostgreSQL (Neon free plan is permanent and needs no
    card; Render's *free* Postgres is deleted after 30 days, so it is unsuitable).
 2. **API** — Render/Railway/Fly web service from `backend/Dockerfile`.
-3. **Web** — `frontend/build/web` on any static host.
+3. **Web** — `frontend/build/web` on any static host. **The host must rewrite
+   unknown paths to `index.html`**, because Musika uses path URLs (`/gigs`,
+   `/dashboard`, `/musicians/:id`) and a browser refresh on any route
+   otherwise returns 404. Ready-made configs are included:
+   - Netlify / Cloudflare Pages — `frontend/web/_redirects` (copied into the
+     published folder automatically by Flutter)
+   - Netlify — `frontend/netlify.toml`
+   - Vercel — `frontend/vercel.json`
+   - Render Static Site — the `routes:` rewrite in `render.yaml`
 4. **Secrets** — real `SECRET_KEY`, `CORS_ORIGINS` limited to the real web
    origin, `PUBLIC_WEB_URL` for reset links, a transactional email provider.
 5. **Ops** — uptime monitoring on `/health`, error tracking, and a distributed

@@ -63,6 +63,32 @@ services:
       # - key: RESEND_API_KEY
       #   sync: false
 
+  # -------------------------------------------------------------------------
+  # The web front end (Flutter web, static bundle).
+  #
+  # Requires the Flutter SDK on the build machine. If Render's builder does
+  # not have Flutter, build locally and deploy the folder instead:
+  #     cd frontend
+  #     flutter build web --release --no-web-resources-cdn \
+  #       --dart-define=API_BASE_URL=https://YOUR-API-DOMAIN/api/v1
+  # then upload frontend/build/web as a manual deploy.
+  #
+  # The rewrite rule matters: Musika uses path URLs (/gigs, /dashboard), so
+  # without it a browser refresh on any route returns 404.
+  # -------------------------------------------------------------------------
+  - type: web
+    name: musika-web
+    runtime: static
+    staticPublishPath: ./frontend/build/web
+    buildCommand: >-
+      cd frontend && flutter build web --release --no-web-resources-cdn
+      --dart-define=API_BASE_URL=https://musika-api.onrender.com/api/v1
+    pullRequestPreviewsEnabled: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
 # ---------------------------------------------------------------------------
 # Optional: a Render-managed Postgres, if you later get a payment method.
 # NOTE: Render's FREE Postgres is deleted after 30 days, which is why the

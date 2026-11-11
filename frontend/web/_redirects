@@ -1,0 +1,8 @@
+# SPA fallback for Netlify and Cloudflare Pages.
+#
+# Musika uses path-based URLs (/gigs, /dashboard, /musicians/:id). Without this
+# rule a browser refresh on any route except "/" returns 404.
+# This file must be copied into the published output, which is why it lives in
+# `web/` — Flutter copies that folder into build/web.
+
+/*  /index.html  200
