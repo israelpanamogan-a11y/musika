@@ -5,15 +5,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/widgets/musika_widgets.dart';
+import '../../core/theme/musika_theme.dart';
+import 'widgets/auth_split.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
+
   @override
   ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   bool _busy = false;
   bool _sent = false;
@@ -26,6 +29,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -45,46 +49,98 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => pagePadding(
-        maxWidth: 440,
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextButton(onPressed: () => context.go('/login'), child: const Text('← Back to login')),
-                const Text('Reset your password', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
-                const SizedBox(height: 6),
-                const Text('Enter your email and we\'ll send a reset link.', style: TextStyle(color: Color(0xFF8B9691))),
-                if (_error != null) ...[
-                  const SizedBox(height: 14),
-                  Text(_error!, style: const TextStyle(color: Color(0xFFFF9296))),
-                ],
-                if (_sent) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0x2235D97E), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x5535D97E))),
-                    child: const Text('If that email is registered, a reset link is on its way. Check your inbox.', style: TextStyle(color: Color(0xFF5CF0BC))),
+  Widget build(BuildContext context) {
+    if (_sent) {
+      return AuthSplit(
+        headline: 'Check your inbox.',
+        description: 'We sent a password reset link to your inbox.\nIt expires in 60 minutes and can be used once.',
+        linkLabel: 'Back to log in',
+        linkTarget: '/login',
+        card: AuthCard(
+          title: 'Link sent',
+          subtitle: 'We sent a password reset link to the address you entered.',
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0x1F00E5A0),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0x5535D97E)),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_circle_outline, size: 17, color: Color(0xFF5CF0BC)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'If the email is registered, a reset link is on its way. It expires in 60 minutes and can be used once.',
+                      style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, height: 1.5, color: Color(0xFF5CF0BC)),
+                    ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('forgotEmail'),
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Email'),
-                ),
-                const SizedBox(height: 18),
-                ElevatedButton(
-                  key: const Key('forgotSubmit'),
-                  onPressed: _busy ? null : _submit,
-                  child: _busy ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Send reset link'),
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 20),
+            AuthSubmit(
+              label: 'Back to log in',
+              onPressed: () => context.go('/login'),
+            ),
+          ],
         ),
       );
+    }
+
+    return AuthSplit(
+      headline: 'Locked out?',
+      description: 'It happens. Enter your email and we\'ll send you a link\nto set a new password.',
+      linkLabel: 'Back to log in',
+      linkTarget: '/login',
+      card: AuthCard(
+        title: 'Reset your password',
+        subtitle: 'We\'ll email you a link to choose a new one.',
+        footer: const AuthFooterLink(
+          prompt: 'Remembered it?',
+          action: 'Log in',
+          target: '/login',
+        ),
+        children: [
+          Form(
+            key: _formKey,
+            child: AuthField(
+              label: 'Email',
+              child: TextFormField(
+                key: const Key('forgotEmail'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
+                decoration: const InputDecoration(
+                  hintText: 'you@example.com',
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                ),
+                validator: (v) {
+                  final value = v?.trim() ?? '';
+                  if (value.isEmpty) return 'Enter your email';
+                  if (!value.contains('@') || value.contains(' ')) return 'Enter a valid email';
+                  return null;
+                },
+              ),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            AuthError(message: _error!),
+          ],
+          const SizedBox(height: 20),
+          AuthSubmit(
+            buttonKey: const Key('forgotSubmit'),
+            label: 'Send reset link',
+            busy: _busy,
+            onPressed: _submit,
+          ),
+        ],
+      ),
+    );
+  }
 }
