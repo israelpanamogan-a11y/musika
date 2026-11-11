@@ -20,10 +20,10 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend widget tests | `flutter test` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
-| Clean-setup verification | `python scripts/clean_setup_check.py` | **19 / 19 steps passed** |
+| Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **20 / 20 passed** |
 
-**Total automated checks: 163** (61 + 21 + 9 + 8 + 45 + 19), plus 20 manual cases.
+**Total automated checks: 168** (61 + 21 + 9 + 8 + 45 + 24), plus 20 manual cases.
 
 ---
 
@@ -181,7 +181,7 @@ actually submitted**, not against the working copy:
 9. Starts the API on a scratch port and runs both acceptance scripts
 10. Runs `flutter pub get` and `flutter build web`
 
-**Result: 19/19 steps passed.** The submitted package installs, migrates,
+**Result: 24/24 steps passed.** The submitted package installs, migrates,
 seeds, tests, serves and builds on a machine that has never seen it.
 
 ### A real bug this found
@@ -209,6 +209,15 @@ os.environ["DATABASE_URL"] = os.environ.get(
 This was verified by running the suite with `DATABASE_URL` exported at the
 development database and confirming the seeded row counts were unchanged
 afterwards.
+
+A second, less obvious defect was found by the same run: the check asserted
+that the built web bundle contained no reference to `gstatic.com`. That
+assertion was wrong — Flutter keeps the CDN URL in the bootstrap source and
+only uses it on the branch that `useLocalCanvasKit` disables. The check now
+asserts the two things that actually matter: that `canvaskit.wasm` is present
+in the bundle, and that the bootstrap sets `"useLocalCanvasKit": true`. A
+browser run confirms the effect: the served bundle makes **zero external
+requests** and loads CanvasKit and the Inter font from its own origin.
 
 ---
 
