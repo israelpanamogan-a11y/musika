@@ -198,6 +198,19 @@ flutter test tool/render_preview.dart --update-goldens
 Results and analysis are in `docs/test-report.md`. Manual test cases are in
 `docs/manual-test-cases.md`.
 
+### Previewing the production build locally
+
+The app uses path URLs (`/gigs`, `/dashboard`), so a plain static server
+returns 404 on a browser refresh of any route except `/`. Use the helper script,
+which rewrites unknown paths to `index.html` the way a real host does:
+
+```powershell
+cd frontend
+flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
+cd ..
+python scripts/serve_web.py     # http://127.0.0.1:3000, deep links work
+```
+
 ## Project structure
 
 | Folder | What lives here |
@@ -214,7 +227,8 @@ Results and analysis are in `docs/test-report.md`. Manual test cases are in
 | `frontend/tool/` | Visual-regression renderer — see `docs/design-system.md` |
 | `docs/` | `diagrams.md`, `manual-test-cases.md`, `test-report.md`, `user-manual.md`, `design-system.md`, `academic-use-notice.md`, `lean-canvas.md`, `openapi.json` |
 | `docs/future-work/` | Deployment and launch work that is **not** part of this project |
-| `old files/` | **Prototype v1 (archived)** — the original Flask prototype, kept as evidence of the first iteration |
+| `old files/` | **Prototype v1 (archived)** - the original Flask prototype, kept as evidence of the first iteration |
+| `scripts/` | Submission packaging, clean-setup verification, and a local SPA preview server |
 
 ## Technology stack
 
