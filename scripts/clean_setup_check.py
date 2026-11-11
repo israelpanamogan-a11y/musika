@@ -47,7 +47,14 @@ results: list[tuple[str, bool, str]] = []
 
 def step(name: str, ok: bool, detail: str = "") -> None:
     results.append((name, ok, detail))
-    print(("  PASS  " if ok else "  FAIL  ") + name + (f"  {detail}" if detail else ""))
+    print(("  PASS  " if ok else "  FAIL  ") + name + (f"  {detail}" if detail else ""), flush=True)
+
+
+def output_tail(proc, lines: int = 12) -> str:
+    """Last few meaningful lines of a command's output, for failure detail."""
+    text = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
+    keep = [ln for ln in text.splitlines() if ln.strip()][-lines:]
+    return " | ".join(keep)[:400]
 
 
 def run(cmd, cwd, env=None, timeout=1800, quiet=True):
@@ -185,9 +192,16 @@ def main() -> int:
 
     # --- 8: tests -----------------------------------------------------------
     print("\n7. Running the test suite")
-    t = run([str(py), "-m", "pytest", "-q"], backend, env=env, timeout=1800)
-    tail = (t.stdout or "").strip().splitlines()[-1] if (t.stdout or "").strip() else ""
-    step("pytest passes", t.returncode == 0, tail)
+    # The tests drop and recreate every table, so they must never point at the
+    # seeded database. They get their own scratch database.
+    test_env = {
+        **env,
+        "DATABASE_URL": DB_URL.replace(DB_NAME, "musika_clean_test"),
+        "TEST_DATABASE_URL": DB_URL.replace(DB_NAME, "musika_clean_test"),
+    }
+    t = run([str(py), "-m", "pytest", "-q"], backend, env=test_env, timeout=1800)
+    pytest_line = (t.stdout or "").strip().splitlines()[-1] if (t.stdout or "").strip() else ""
+    step("pytest passes", t.returncode == 0, pytest_line)
 
     # --- 9: API + acceptance ------------------------------------------------
     print("\n8. Starting the API and running the acceptance scripts")
@@ -204,9 +218,9 @@ def main() -> int:
 
         api_env = {"MUSIKA_API": f"http://127.0.0.1:{API_PORT}", "DATABASE_URL": DB_URL}
         a1 = run([str(py), "scripts/acceptance.py"], backend, env=api_env)
-        step("acceptance.py passes", a1.returncode == 0, (a1.stdout or "").strip().splitlines()[-2:][0] if a1.stdout else "")
+        step("acceptance.py passes", a1.returncode == 0, output_tail(a1))
         a2 = run([str(py), "scripts/acceptance_auth.py"], backend, env=api_env)
-        step("acceptance_auth.py passes", a2.returncode == 0, (a2.stdout or "").strip().splitlines()[-2:][0] if a2.stdout else "")
+        step("acceptance_auth.py passes", a2.returncode == 0, output_tail(a2))
     finally:
         proc.terminate()
         try:
@@ -238,10 +252,11 @@ def main() -> int:
         print(("  PASS  " if ok else "  FAIL  ") + name + (f"  {detail}" if detail else ""))
     print(f"\n{len(results) - len(failed)}/{len(results)} steps passed")
 
-    # Cleanup: drop the scratch database and directory.
+    # Cleanup: drop the scratch databases and directory.
     async def drop_db():
         admin = await asyncpg.connect("postgresql://postgres:postgres@localhost:5432/postgres")
-        await admin.execute(f'DROP DATABASE IF EXISTS "{DB_NAME}" WITH (FORCE)')
+        for name in (DB_NAME, DB_NAME + "_test"):
+            await admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
         await admin.close()
 
     try:

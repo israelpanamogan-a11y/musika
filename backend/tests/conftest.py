@@ -1,8 +1,16 @@
 """Shared test harness: fresh schema per test on a dedicated musika_test database."""
 import os
 
-os.environ.setdefault(
-    "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/musika_test"
+# The test database is FORCED, never inherited.
+#
+# This matters: the fixture below drops and recreates every table, so if the
+# tests ever ran against the development database they would silently wipe the
+# seeded demo data. Using setdefault() here meant that exporting DATABASE_URL
+# in a shell was enough to cause that, so the URL is now always overridden.
+# Set TEST_DATABASE_URL to point the tests somewhere else (CI, a scratch box).
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/musika_test",
 )
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-musika-at-least-32-bytes")
 os.environ.setdefault("AUTH_RATE_LIMIT", "60")

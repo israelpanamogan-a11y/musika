@@ -172,6 +172,12 @@ cd backend
 .venv\Scripts\activate
 pytest -q
 # Expected: 61 passed
+```
+
+> The test suite always runs against the dedicated **`musika_test`** database —
+> it drops and recreates the schema for every test, so it must never point at
+> your development database. `DATABASE_URL` in your shell is ignored by the
+> tests; set `TEST_DATABASE_URL` if you need them somewhere else.
 
 # End-to-end acceptance (the API must be running and seeded)
 python scripts/acceptance.py
