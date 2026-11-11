@@ -1,10 +1,43 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api/auth_state.dart';
+import '../api/dio_client.dart';
+import '../api/models.dart';
 import '../theme/musika_theme.dart';
 import 'musika_logo.dart';
+
+/// Counts of things waiting on the signed-in user, for the header bell.
+class Attention {
+  final int pendingApplications;
+  final int waitingInvites;
+  final int applicantsWaiting;
+
+  const Attention({this.pendingApplications = 0, this.waitingInvites = 0, this.applicantsWaiting = 0});
+
+  int get total => pendingApplications + waitingInvites + applicantsWaiting;
+  bool get isEmpty => total == 0;
+}
+
+/// Watches the signed-in user's dashboard counts. Returns null until loaded.
+final attentionProvider = FutureProvider<Attention?>((ref) async {
+  final auth = ref.watch(authProvider).valueOrNull?.user;
+  if (auth == null) return null;
+  try {
+    final res = await ref.watch(dioProvider).get('/dashboard');
+    final d = res.data as Map<String, dynamic>;
+    int v(String k) => d[k] is int ? d[k] as int : int.tryParse(d[k]?.toString() ?? '0') ?? 0;
+    return Attention(
+      pendingApplications: v('applications_pending'),
+      waitingInvites: v('invites_waiting'),
+      applicantsWaiting: v('applicants_awaiting_decision'),
+    );
+  } on DioException {
+    return null;
+  }
+});
 
 /// Site chrome: sticky header + footer. Links change with the signed-in role.
 class AppShell extends ConsumerWidget {
@@ -26,14 +59,14 @@ class AppShell extends ConsumerWidget {
         child: GestureDetector(
           onTap: () => context.go(path),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Text(
               label,
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13.5,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                color: active ? MusikaColors.text : MusikaColors.muted,
+                color: active ? MusikaColors.accent : MusikaColors.muted,
                 height: 1.2,
               ),
             ),
@@ -53,9 +86,9 @@ class AppShell extends ConsumerWidget {
     ];
 
     final roleLinks = <Widget>[
-      navLink('Gigs', '/gigs'),
+      navLink('Find gigs', '/gigs'),
       navLink('Musicians', '/musicians'),
-      if (user != null) navLink('Dashboard', '/dashboard'),
+      navLink('Dashboard', '/dashboard'),
       if (user?.role == 'musician') navLink('My applications', '/applications/mine'),
       if (user?.role == 'musician') navLink('My profile', '/profile/me'),
       if (user?.role == 'musician' || user?.role == 'recruiter') navLink('Invites', '/invites/mine'),
@@ -75,11 +108,11 @@ class AppShell extends ConsumerWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1240),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: tiny ? 14 : 28, vertical: 16),
+                  padding: EdgeInsets.symmetric(horizontal: tiny ? 14 : 28, vertical: 14),
                   child: Row(
                     children: [
                       GestureDetector(onTap: () => context.go('/'), child: const MusikaLogo(height: 21)),
-                      SizedBox(width: tiny ? 10 : 40),
+                      SizedBox(width: tiny ? 12 : 34),
                       if (!compact)
                         Expanded(
                           child: SingleChildScrollView(
@@ -96,7 +129,7 @@ class AppShell extends ConsumerWidget {
                             onTap: () => context.go('/login'),
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: tiny ? 8 : 14, vertical: 8),
-                              child: Text('Log in', style: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: MusikaColors.text, fontWeight: FontWeight.w500)),
+                              child: const Text('Log in', style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: MusikaColors.text, fontWeight: FontWeight.w500)),
                             ),
                           ),
                         ),
@@ -110,68 +143,9 @@ class AppShell extends ConsumerWidget {
                           child: Text(tiny ? 'Join' : 'Join Musika'),
                         ),
                       ] else ...[
-                        // On a narrow phone the name chip would overflow the bar,
-                        // so show an avatar instead; the full name lives in the menu.
-                        if (!tiny)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: MusikaColors.panel,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: MusikaColors.border),
-                            ),
-                            child: Text(
-                              user.name,
-                              style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.text, fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                        if (!tiny) const SizedBox(width: 10),
-                        if (tiny)
-                          CircleAvatar(
-                            radius: 15,
-                            backgroundColor: MusikaColors.accent,
-                            child: Text(
-                              user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                              style: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w700, color: MusikaColors.accentInk),
-                            ),
-                          )
-                        else
-                          OutlinedButton(
-                            onPressed: () async {
-                              await ref.read(authProvider.notifier).logout();
-                              if (context.mounted) context.go('/');
-                            },
-                            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11)),
-                            child: const Text('Log out'),
-                          ),
-                        if (compact)
-                          PopupMenuButton<String>(
-                            color: MusikaColors.panel,
-                            onSelected: (v) async {
-                              if (v == '__logout') {
-                                await ref.read(authProvider.notifier).logout();
-                                if (context.mounted) context.go('/');
-                                return;
-                              }
-                              context.go(v);
-                            },
-                            itemBuilder: (_) => [
-                              if (tiny)
-                                PopupMenuItem(
-                                  enabled: false,
-                                  child: Text(user.name, style: const TextStyle(color: MusikaColors.muted)),
-                                ),
-                              const PopupMenuItem(value: '/', child: Text('Home')),
-                              const PopupMenuItem(value: '/gigs', child: Text('Find gigs')),
-                              const PopupMenuItem(value: '/musicians', child: Text('Hire musicians')),
-                              const PopupMenuItem(value: '/dashboard', child: Text('Dashboard')),
-                              if (user.role == 'musician') const PopupMenuItem(value: '/applications/mine', child: Text('My applications')),
-                              if (user.role == 'musician') const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
-                              if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
-                              if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/new', child: Text('Post gig')),
-                              if (tiny) const PopupMenuItem(value: '__logout', child: Text('Log out')),
-                            ],
-                          ),
+                        const _AttentionBell(),
+                        const SizedBox(width: 10),
+                        _UserMenu(user: user, compact: compact, tiny: tiny),
                       ],
                     ],
                   ),
@@ -190,6 +164,141 @@ class AppShell extends ConsumerWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The bell in the header. Shows how many things are waiting on the user.
+class _AttentionBell extends ConsumerWidget {
+  const _AttentionBell();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Consumer(builder: (context, ref, _) {
+      final a = ref.watch(attentionProvider).valueOrNull;
+      final count = a?.total ?? 0;
+
+      return Tooltip(
+        message: count == 0 ? 'Nothing waiting on you' : '$count item${count == 1 ? '' : 's'} waiting on you',
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: MusikaColors.border),
+                color: MusikaColors.panel,
+              ),
+              child: const Icon(Icons.notifications_none, size: 17, color: MusikaColors.muted),
+            ),
+            if (count > 0)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: MusikaColors.accent,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: MusikaColors.bg, width: 1.5),
+                  ),
+                  child: Text(
+                    count > 9 ? '9+' : '$count',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: MusikaColors.accentInk,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// Avatar + name + chevron, opening a menu of account and role links.
+class _UserMenu extends ConsumerWidget {
+  final MusikaUser user;
+  final bool compact;
+  final bool tiny;
+  const _UserMenu({required this.user, required this.compact, required this.tiny});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final initials = user.name.isEmpty
+        ? '?'
+        : user.name
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w[0].toUpperCase())
+            .join();
+
+    return PopupMenuButton<String>(
+      color: MusikaColors.panel,
+      tooltip: 'Account menu',
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: MusikaColors.border)),
+      offset: const Offset(0, 44),
+      onSelected: (v) async {
+        if (v == '__logout') {
+          await ref.read(authProvider.notifier).logout();
+          if (context.mounted) context.go('/');
+          return;
+        }
+        context.go(v);
+      },
+      itemBuilder: (_) => [
+        if (compact) ...[
+          const PopupMenuItem(value: '/gigs', child: Text('Find gigs')),
+          const PopupMenuItem(value: '/musicians', child: Text('Musicians')),
+          const PopupMenuItem(value: '/dashboard', child: Text('Dashboard')),
+          if (user.role == 'musician') const PopupMenuItem(value: '/applications/mine', child: Text('My applications')),
+          if (user.role == 'musician') const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
+          if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
+          if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/new', child: Text('Post gig')),
+          const PopupMenuDivider(),
+        ],
+        const PopupMenuItem(value: '__logout', child: Text('Log out')),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 15,
+            backgroundColor: MusikaColors.accentSoft,
+            child: Text(
+              initials.isEmpty ? '?' : initials,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: MusikaColors.accent,
+              ),
+            ),
+          ),
+          if (!tiny) ...[
+            const SizedBox(width: 9),
+            Text(
+              user.name,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: MusikaColors.text,
+              ),
+            ),
+          ],
+          const SizedBox(width: 4),
+          const Icon(Icons.expand_more, size: 17, color: MusikaColors.muted),
         ],
       ),
     );
@@ -303,7 +412,6 @@ class SiteFooter extends StatelessWidget {
                 LayoutBuilder(
                   builder: (context, c) {
                     final left = Text('© 2026 Musika. All sounds welcome.', style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: MusikaColors.muted2));
-                    // Wrap so the links reflow on a phone instead of overflowing.
                     final right = Wrap(
                       spacing: 18,
                       runSpacing: 6,

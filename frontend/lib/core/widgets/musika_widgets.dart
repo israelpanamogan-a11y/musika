@@ -191,16 +191,23 @@ class FilterDropdown<T> extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: MusikaColors.border),
         ),
+        // The item must be allowed to shrink, otherwise a long option overflows.
         child: DropdownButtonHideUnderline(
           child: DropdownButton<T>(
             value: value,
             items: items,
             onChanged: onChanged,
             isExpanded: true,
+            isDense: true,
             dropdownColor: MusikaColors.panel,
             borderRadius: BorderRadius.circular(12),
             icon: const Icon(Icons.expand_more, size: 18, color: MusikaColors.muted),
-            style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              color: MusikaColors.text,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       );
