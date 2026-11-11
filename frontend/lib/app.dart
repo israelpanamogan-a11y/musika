@@ -9,7 +9,7 @@ class MusikaApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(_routerProvider);
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Musika — Find your mix',
       debugShowCheckedModeBanner: false,
@@ -18,5 +18,3 @@ class MusikaApp extends ConsumerWidget {
     );
   }
 }
-
-final _routerProvider = Provider((ref) => appRouter(ref));

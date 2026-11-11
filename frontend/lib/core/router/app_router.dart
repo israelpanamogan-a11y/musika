@@ -37,6 +37,10 @@ bool _requiresPoster(String loc) => loc.startsWith('/gigs/new') || loc.contains(
 
 bool _requiresMusicianOrRecruiter(String loc) => loc.startsWith('/invites/mine');
 
+/// The application router, as a provider so it can be built from a
+/// ProviderContainer (which is how the access tests drive it).
+final routerProvider = Provider<GoRouter>((ref) => appRouter(ref));
+
 /// Root router. Stays logged in across a browser refresh (session restored from
 /// token storage), redirects to login when logged out, and to the dashboard
 /// after login.
