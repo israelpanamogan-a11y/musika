@@ -282,8 +282,13 @@ def main() -> int:
     )
     parser.add_argument(
         "--out",
-        default="",
+        default=str(REPO_ROOT / "docs" / "usability" / "results" / "summary.md"),
         help="Write the summary to this file as well as printing it",
+    )
+    parser.add_argument(
+        "--no-write",
+        action="store_true",
+        help="Print the summary without writing it to a file",
     )
     args = parser.parse_args()
 
@@ -306,7 +311,7 @@ def main() -> int:
     summary = build_summary(tasks, sus, issues)
     print(summary)
 
-    if args.out:
+    if args.out and not args.no_write:
         out_path = pathlib.Path(args.out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(summary, encoding="utf-8")
