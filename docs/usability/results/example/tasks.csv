@@ -1,0 +1,11 @@
+participant_id,role,experience,task_id,completed,seconds,notes
+P1,musician,never used,T1,true,154,"Opened the gig board first, then went to Dashboard"
+P1,musician,never used,T2,true,96,"Found Apply straight away"
+P1,musician,never used,T2b,false,,"Could not find the applicants list"
+P1,musician,never used,T3,true,131,"Found the review button on the gig page"
+P1,musician,never used,T3b,true,118,""
+P2,client,used facebook groups,T1,true,88,""
+P2,client,used facebook groups,T2,true,143,"Took a while to switch between the two accounts"
+P2,client,used facebook groups,T2b,true,76,""
+P2,client,used facebook groups,T3,true,102,""
+P2,client,used facebook groups,T3b,true,95,""
