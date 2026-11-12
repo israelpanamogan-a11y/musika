@@ -193,7 +193,7 @@ python scripts/feature_audit.py
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 90 passed
+# Expected: No issues found; 92 passed
 
 # Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
 flutter test tool/render_preview.dart --update-goldens
@@ -204,9 +204,11 @@ Results and analysis are in `docs/test-report.md`. Manual test cases are in
 
 ### Previewing the production build locally
 
-The app uses path URLs (`/gigs`, `/dashboard`), so a plain static server
-returns 404 on a browser refresh of any route except `/`. Use the helper script,
-which rewrites unknown paths to `index.html` the way a real host does:
+The app uses path URLs (`/gigs`, `/dashboard`) — `usePathUrlStrategy()` in
+`frontend/lib/main.dart` makes the browser's pathname the route, so a link to
+a screen opens that screen. A plain static server returns 404 on a browser
+refresh of any route except `/`, so use the helper script, which rewrites
+unknown paths to `index.html` the way a real host does:
 
 ```powershell
 cd frontend

@@ -39,9 +39,17 @@ button". If you do, that task is **assisted**.
 ## The state you need before the session
 
 Seed the database and start the system (`python -m app.seed`, then the API and
-the web app — see the root `README.md`). Then log in as the musician once and
-leave the browser there, so the participant's first screen is the gig board
-rather than a login form.
+the web app — see the root `README.md`). The app uses path URLs, so you can
+open the screen a task starts from directly:
+
+| Screen | Address |
+| --- | --- |
+| Gig board | http://127.0.0.1:3000/gigs |
+| Musician directory | http://127.0.0.1:3000/musicians |
+| Dashboard | http://127.0.0.1:3000/dashboard |
+
+Log in as the musician once and leave the browser there, so the participant's
+first screen is the gig board rather than a login form.
 
 Confirm these exist before you start:
 

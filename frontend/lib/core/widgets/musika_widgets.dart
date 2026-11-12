@@ -5,13 +5,18 @@ import '../theme/musika_theme.dart';
 
 /// A user's photo, or their initials when they have not uploaded one.
 ///
-/// The photo is a plain network image, so a broken or missing file falls back
-/// to the initials rather than showing a broken-image box.
+/// The initials are always painted underneath, so the avatar never looks
+/// empty while the photo loads — and if the photo fails to load, the
+/// initials are simply left showing.
 class UserAvatar extends StatelessWidget {
   final String? photoUrl;
   final String name;
   final double radius;
   final Color? background;
+
+  /// Colour of the initials. Defaults to the ink colour that reads on the
+  /// accent background.
+  final Color? foreground;
 
   const UserAvatar({
     super.key,
@@ -19,6 +24,7 @@ class UserAvatar extends StatelessWidget {
     this.photoUrl,
     this.radius = 22,
     this.background,
+    this.foreground,
   });
 
   String get _initials {
@@ -32,21 +38,38 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final resolved = resolvePhotoUrl(photoUrl);
     final bg = background ?? MusikaColors.accent;
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: bg,
-      foregroundImage: resolved == null ? null : NetworkImage(resolved),
-      // A photo that fails to load must not take the page down — the
-      // initials are shown instead.
-      onForegroundImageError: resolved == null ? null : (_, _) {},
-      // Shown while the photo loads and if it fails to load at all.
-      child: Text(
-        _initials,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: radius * 0.72,
-          fontWeight: FontWeight.w700,
-          color: MusikaColors.accentInk,
+    final diameter = radius * 2;
+
+    return SizedBox(
+      width: diameter,
+      height: diameter,
+      child: ClipOval(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: bg,
+              child: Center(
+                child: Text(
+                  _initials,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: radius * 0.72,
+                    fontWeight: FontWeight.w700,
+                    color: foreground ?? MusikaColors.accentInk,
+                  ),
+                ),
+              ),
+            ),
+            if (resolved != null)
+              Image.network(
+                resolved,
+                fit: BoxFit.cover,
+                // A photo that fails to load must not take the page down —
+                // the initials are shown instead.
+                errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+              ),
+          ],
         ),
       ),
     );

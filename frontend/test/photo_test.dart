@@ -26,6 +26,13 @@ void main() {
   });
 
   group('resolvePhotoUrl', () {
+    test('the API origin drops the versioned path', () {
+      // "http://host:8001/api/v1" -> "http://host:8001"
+      expect(apiOrigin(), isNot(contains('/api')));
+      expect(apiOrigin(), isNot(contains('/v1')));
+      expect(apiOrigin(), endsWith(':8001'));
+    });
+
     test('leaves an absolute URL alone', () {
       expect(resolvePhotoUrl('https://cdn.example/photo.png'), 'https://cdn.example/photo.png');
     });
@@ -35,6 +42,12 @@ void main() {
         resolvePhotoUrl('/uploads/photos/u1/abc.png'),
         '${apiOrigin()}/uploads/photos/u1/abc.png',
       );
+    });
+
+    test('the resolved photo URL points at the uploads folder, not the API path', () {
+      final url = resolvePhotoUrl('/uploads/photos/u1/abc.png')!;
+      expect(url, contains('/uploads/photos/u1/abc.png'));
+      expect(url, isNot(contains('/api/v1')));
     });
 
     test('returns null when there is no photo', () {
@@ -63,8 +76,11 @@ void main() {
           ),
         ),
       );
-      final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
-      expect(avatar.foregroundImage, isNotNull);
+      // The image really points at the uploads folder on the API origin.
+      final image = tester.widget<Image>(find.byType(Image));
+      final provider = image.image as NetworkImage;
+      expect(provider.url, '${apiOrigin()}/uploads/photos/u1/abc.png');
+      expect(provider.url, isNot(contains('/api/v1')));
       // The initials stay underneath as the loading / fallback layer.
       expect(find.text('LM'), findsOneWidget);
     });

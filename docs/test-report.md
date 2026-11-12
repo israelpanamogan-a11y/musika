@@ -21,12 +21,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend widget tests | `flutter test test/widget_test.dart` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
-| Frontend photo-upload tests | `flutter test test/photo_test.dart` | **14 passed**, 0 failed |
+| Frontend photo-upload tests | `flutter test test/photo_test.dart` | **16 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 257** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 14 + 24), plus 25 manual cases.
+**Total automated checks: 259** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 24), plus 25 manual cases.
 
 ---
 
@@ -133,7 +133,7 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 90 passed (8 widget + 45 responsive + 23 access-control + 14
+`flutter test` — 92 passed (8 widget + 45 responsive + 23 access-control + 16
 photo-upload). `flutter analyze` — no issues found.
 
 | Test | What it covers |
@@ -154,7 +154,7 @@ the normal test pass, and are regenerated with
 `flutter test tool/render_preview.dart --update-goldens` after a design
 change.
 
-### Photo-upload tests — 14 passed
+### Photo-upload tests — 16 passed
 
 `frontend/test/photo_test.dart` covers the parts of the photo feature that
 belong to the client: turning the server's path into a URL it can load,
@@ -163,8 +163,8 @@ cancel / remove flow on the profile screen.
 
 | Test | What it covers |
 | --- | --- |
-| `resolvePhotoUrl` (3) | An absolute URL is left alone, a server-relative path is resolved against the API origin, and an empty value becomes null |
-| `UserAvatar` (3) | Initials when there is no photo, the photo is used when there is one, a single-letter name falls back to one letter |
+| `resolvePhotoUrl` (5) | The API origin drops the versioned path, an absolute URL is left alone, a server-relative path is resolved against the API origin, the resolved URL points at the uploads folder and not the API path, and an empty value becomes null |
+| `UserAvatar` (3) | Initials when there is no photo, the photo is used when there is one and points at the right URL, a single-letter name falls back to one letter |
 | `PhotoRow` (4) | Upload offered when there is no photo, change and remove offered when there is one, controls disabled while busy, and the button actually firing |
 | Profile flow (4) | A successful upload updates the preview, a rejected upload shows the server's message and leaves the preview alone, cancelling the file dialog changes nothing, and removing the photo clears the preview |
 
@@ -278,6 +278,44 @@ asserts the two things that actually matter: that `canvaskit.wasm` is present
 in the bundle, and that the bootstrap sets `"useLocalCanvasKit": true`. A
 browser run confirms the effect: the served bundle makes **zero external
 requests** and loads CanvasKit and the Inter font from its own origin.
+
+### A third defect: deep links did not work
+
+Adding the profile photo meant checking how the photo URL is resolved, and
+that turned up a bigger problem with the routing.
+
+Flutter's web engine reports `/` as the initial route whenever the document
+has a `<base href>` element — which every Flutter web app has — so the app
+**always booted on the home page**, no matter what URL the browser was
+opened at. The server rewrite rules in the project (`web/_redirects`,
+`netlify.toml`, `vercel.json`, `render.yaml`, and the local
+`scripts/serve_web.py` preview server) all exist to make path URLs such as
+`/gigs` and `/dashboard` work, but the application was never asking for
+them.
+
+Two things were wrong:
+
+1. The app was using Flutter's default **hash** URL strategy, so its own
+   navigation produced `/#/gigs` rather than `/gigs`. The rewrite rules were
+   therefore pointless.
+2. Even with the hash strategy, an address bar pointing at `/gigs` was
+   ignored on load, because the engine's initial route was always `/`.
+
+The fix is `usePathUrlStrategy()` in `frontend/lib/main.dart`, which is a
+no-op on platforms that are not the web. The app now uses the browser's
+pathname for its route, so:
+
+- `/gigs`, `/musicians`, `/dashboard` and `/musicians/:id` open the screen
+  they name;
+- the rewrite rules finally do what they were written to do;
+- and a browser refresh keeps the participant on the same screen, which
+  matters for the usability test.
+
+This was confirmed in a real browser: opening `/musicians` now loads the
+musician directory (it asks the API for `/musicians?limit=12`, the
+directory's own request) rather than the home page (which asks for
+`/musicians?limit=8`), and opening `/dashboard` while signed out redirects
+to `/login`.
 
 ---
 

@@ -8,6 +8,7 @@ import '../api/dio_client.dart';
 import '../api/models.dart';
 import '../theme/musika_theme.dart';
 import 'musika_logo.dart';
+import 'musika_widgets.dart';
 
 /// Counts of things waiting on the signed-in user, for the header bell.
 class Attention {
@@ -233,15 +234,6 @@ class _UserMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final initials = user.name.isEmpty
-        ? '?'
-        : user.name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((w) => w.isNotEmpty)
-            .take(2)
-            .map((w) => w[0].toUpperCase())
-            .join();
 
     return PopupMenuButton<String>(
       color: MusikaColors.panel,
@@ -272,18 +264,12 @@ class _UserMenu extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
+          UserAvatar(
+            photoUrl: user.photoUrl,
+            name: user.name,
             radius: 15,
-            backgroundColor: MusikaColors.accentSoft,
-            child: Text(
-              initials.isEmpty ? '?' : initials,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: MusikaColors.accent,
-              ),
-            ),
+            background: MusikaColors.accentSoft,
+            foreground: MusikaColors.accent,
           ),
           if (!tiny) ...[
             const SizedBox(width: 9),

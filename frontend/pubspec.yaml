@@ -40,6 +40,9 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   shared_preferences: ^2.5.6
   intl: ^0.20.3
+  # Path URLs (/gigs) instead of the default hash URLs (#/gigs).
+  flutter_web_plugins:
+    sdk: flutter
   file_picker: ^13.3.3
 
 dev_dependencies:

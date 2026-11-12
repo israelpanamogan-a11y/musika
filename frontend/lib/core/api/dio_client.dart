@@ -19,7 +19,12 @@ String apiBaseUrl() {
 String apiOrigin() {
   final base = Uri.parse(apiBaseUrl());
   final segs = base.pathSegments.where((s) => s.isNotEmpty).toList();
+  // Drop the version segment ("v1") and the "api" segment in front of it,
+  // so ".../api/v1" becomes the bare origin.
   if (segs.isNotEmpty && segs.last.toLowerCase() == 'v1') {
+    segs.removeLast();
+  }
+  if (segs.isNotEmpty && segs.last.toLowerCase() == 'api') {
     segs.removeLast();
   }
   return Uri(

@@ -46,6 +46,9 @@ final routerProvider = Provider<GoRouter>((ref) => appRouter(ref));
 /// after login.
 GoRouter appRouter(Ref ref) {
   return GoRouter(
+    // On the web the initial location comes from the browser's pathname
+    // (see usePathUrlStrategy in main.dart), so a link to /gigs opens the
+    // gig board rather than the home page.
     initialLocation: '/',
     refreshListenable: _AuthListenable(ref),
     redirect: (context, state) {

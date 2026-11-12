@@ -68,7 +68,8 @@ At the top of *My profile* there is a round avatar.
   **Change photo**.
 - Already have one? **Remove** clears it and puts your initials back.
 - To see how it looks, open the musician directory — your photo is next to
-  your name there and on your own profile page.
+  your name there and on your own profile page. It also replaces your
+  initials in the top bar, next to your name.
 
 **What is accepted:** JPEG, PNG or WebP, up to 2 MB. If the file is not really
 an image, or it is too big, the screen says so and keeps your current photo.
