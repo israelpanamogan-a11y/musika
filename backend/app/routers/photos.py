@@ -61,9 +61,12 @@ async def upload_profile_photo(
             415,
         )
 
-    # Replace, not accumulate: drop the previous photo before storing the new one.
-    delete_photo(current_user.photo_url)
+    # Replace, not accumulate: store the new photo first, and only drop the
+    # old one once the new one is safely on disk. If storing fails, the
+    # account keeps the photo it had.
+    previous = current_user.photo_url
     photo_url = store_photo(str(current_user.id), data, mime)
+    delete_photo(previous)
     current_user.photo_url = photo_url
     await db.commit()
     await db.refresh(current_user)

@@ -129,16 +129,3 @@ def delete_photo(photo_url: str | None) -> None:
         target.unlink(missing_ok=True)
     except OSError:
         pass
-
-
-def delete_user_photos(user_id: str) -> None:
-    """Remove every photo belonging to one user (used when replacing a photo)."""
-    folder = photos_root() / user_id
-    if not folder.is_dir():
-        return
-    for item in folder.iterdir():
-        if item.is_file():
-            try:
-                item.unlink()
-            except OSError:
-                pass
