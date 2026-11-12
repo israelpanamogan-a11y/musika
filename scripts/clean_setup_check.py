@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -82,6 +83,20 @@ def wait_for_health(url: str, seconds: int = 90) -> bool:
         except Exception:
             time.sleep(1)
     return False
+
+
+def _alembic_revision(output: str) -> str:
+    """Pull the revision id out of `alembic current` / `alembic heads` output.
+
+    Both print a line like "0003 (head)". Comparing the two against each
+    other means a new migration does not break this check.
+    """
+    for line in (output or "").splitlines():
+        line = line.strip()
+        match = re.match(r"^([0-9A-Za-z_]+)(?:\s+\(head\))?$", line)
+        if match:
+            return match.group(1)
+    return ""
 
 
 def main() -> int:
@@ -167,8 +182,17 @@ def main() -> int:
     print("\n5. Running migrations on the empty database")
     mig = run([str(py), "-m", "alembic", "upgrade", "head"], backend, env=env)
     step("alembic upgrade head on an empty database", mig.returncode == 0, mig.stderr[-200:] if mig.returncode else "")
+    # Compare the current revision with the head revision, rather than
+    # hard-coding a number — a new migration must not break this check.
     cur = run([str(py), "-m", "alembic", "current"], backend, env=env)
-    step("alembic is at head", "0002" in cur.stdout, cur.stdout.strip()[-40:])
+    heads = run([str(py), "-m", "alembic", "heads"], backend, env=env)
+    cur_rev = _alembic_revision(cur.stdout)
+    head_rev = _alembic_revision(heads.stdout)
+    step(
+        "alembic is at head",
+        bool(cur_rev) and cur_rev == head_rev,
+        f"current={cur_rev or '?'} head={head_rev or '?'}",
+    )
 
     # --- 7: seed ------------------------------------------------------------
     print("\n6. Seeding demo data")

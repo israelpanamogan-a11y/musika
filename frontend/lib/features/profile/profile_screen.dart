@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
+import '../../core/api/photo_service.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/photo_row.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -22,8 +24,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _demo = TextEditingController();
   bool _available = true;
   bool _busy = false;
+  bool _photoBusy = false;
   String? _error;
   String? _ok;
+  String? _photoUrl;
   bool _loaded = false;
 
   @override
@@ -53,7 +57,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _bio.text = m.bio;
       _rate.text = m.rateMin.toStringAsFixed(m.rateMin % 1 == 0 ? 0 : 2);
       _demo.text = m.demoLink ?? '';
-      setState(() { _available = m.available; _loaded = true; });
+      setState(() {
+        _available = m.available;
+        _photoUrl = m.photoUrl;
+        _loaded = true;
+      });
     } on DioException catch (e) {
       setState(() { _error = parseDioError(e).message; _loaded = true; });
     }
@@ -81,6 +89,40 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  /// Upload (or replace) the profile photo.
+  Future<void> _pickPhoto() async {
+    setState(() { _photoBusy = true; _error = null; _ok = null; });
+    final outcome = await ref.read(photoServiceProvider).pickAndUpload();
+    if (!mounted) return;
+    if (outcome.cancelled) {
+      setState(() => _photoBusy = false);
+      return;
+    }
+    if (outcome.error != null) {
+      setState(() { _photoBusy = false; _error = outcome.error; });
+      return;
+    }
+    setState(() { _photoUrl = outcome.photoUrl; _photoBusy = false; _ok = 'Photo updated.'; });
+    await ref.read(authProvider.notifier).refreshUser();
+  }
+
+  /// Remove the profile photo.
+  Future<void> _removePhoto() async {
+    setState(() { _photoBusy = true; _error = null; _ok = null; });
+    final outcome = await ref.read(photoServiceProvider).remove();
+    if (!mounted) return;
+    setState(() {
+      _photoBusy = false;
+      if (outcome.error != null) {
+        _error = outcome.error;
+      } else {
+        _photoUrl = null;
+        _ok = 'Photo removed.';
+      }
+    });
+    await ref.read(authProvider.notifier).refreshUser();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const LoadingView();
@@ -95,7 +137,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const Text('This is how venues see you. Keep it fresh!', style: TextStyle(color: Color(0xFF8B9691))),
             if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: const TextStyle(color: Color(0xFFFF9296)))],
             if (_ok != null) ...[const SizedBox(height: 12), Text(_ok!, style: const TextStyle(color: Color(0xFF5CF0BC), fontWeight: FontWeight.w700))],
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
+            PhotoRow(
+              photoUrl: _photoUrl,
+              name: _name.text.isEmpty ? '?' : _name.text,
+              busy: _photoBusy,
+              onUpload: _pickPhoto,
+              onRemove: _photoUrl == null ? null : _removePhoto,
+            ),
+            const SizedBox(height: 20),
             TextField(key: const Key('profileName'), controller: _name, decoration: const InputDecoration(labelText: 'Name / stage name')),
             const SizedBox(height: 12),
             TextField(controller: _location, decoration: const InputDecoration(labelText: 'Location')),

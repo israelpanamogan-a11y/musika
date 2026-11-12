@@ -281,7 +281,24 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                         children: [
                           Text('📍 ${g.location}', style: const TextStyle(color: Color(0xFF8B9691))),
                           Text('🗓 ${formatDateShort(g.date)}', style: const TextStyle(color: Color(0xFF8B9691))),
-                          Text('By ${g.clientName ?? 'Organizer'} • ${g.applicantCount} $applicantLabel', style: const TextStyle(color: Color(0xFF8B9691))),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          UserAvatar(
+                            photoUrl: g.clientPhotoUrl,
+                            name: g.clientName ?? 'Organizer',
+                            radius: 15,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Posted by ${g.clientName ?? 'Organizer'} • '
+                              '${g.applicantCount} $applicantLabel',
+                              style: const TextStyle(color: Color(0xFF8B9691)),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 14),

@@ -1,5 +1,8 @@
 """Shared test harness: fresh schema per test on a dedicated musika_test database."""
 import os
+import shutil
+import tempfile
+from pathlib import Path
 
 # The test database is FORCED, never inherited.
 #
@@ -63,6 +66,23 @@ async def _prepare_database() -> None:
         await db.close()
 
 
+@pytest_asyncio.fixture(autouse=True)
+def isolated_upload_dir():
+    """Keep uploaded files out of the real uploads folder.
+
+    The photo-upload tests write files to disk. Without this they would
+    leave images in backend/uploads/ next to the development data.
+    """
+    tmp = Path(tempfile.mkdtemp(prefix="musika-test-uploads-"))
+    original = settings.upload_dir
+    settings.upload_dir = str(tmp)
+    try:
+        yield tmp
+    finally:
+        settings.upload_dir = original
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 @dataclass
 class Api:
     client: AsyncClient
@@ -70,7 +90,7 @@ class Api:
 
 
 @pytest_asyncio.fixture
-async def api():
+async def api(isolated_upload_dir):
     _deps._RATE_BUCKETS.clear()
     await _prepare_database()
     engine = create_async_engine(settings.database_url)

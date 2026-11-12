@@ -1,6 +1,57 @@
 import 'package:flutter/material.dart';
 
+import '../api/dio_client.dart';
 import '../theme/musika_theme.dart';
+
+/// A user's photo, or their initials when they have not uploaded one.
+///
+/// The photo is a plain network image, so a broken or missing file falls back
+/// to the initials rather than showing a broken-image box.
+class UserAvatar extends StatelessWidget {
+  final String? photoUrl;
+  final String name;
+  final double radius;
+  final Color? background;
+
+  const UserAvatar({
+    super.key,
+    required this.name,
+    this.photoUrl,
+    this.radius = 22,
+    this.background,
+  });
+
+  String get _initials {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return (parts.first.characters.first + parts.last.characters.first).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = resolvePhotoUrl(photoUrl);
+    final bg = background ?? MusikaColors.accent;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: bg,
+      foregroundImage: resolved == null ? null : NetworkImage(resolved),
+      // A photo that fails to load must not take the page down — the
+      // initials are shown instead.
+      onForegroundImageError: resolved == null ? null : (_, _) {},
+      // Shown while the photo loads and if it fails to load at all.
+      child: Text(
+        _initials,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: radius * 0.72,
+          fontWeight: FontWeight.w700,
+          color: MusikaColors.accentInk,
+        ),
+      ),
+    );
+  }
+}
 
 /// One standard loading spinner, reused everywhere.
 class LoadingView extends StatelessWidget {

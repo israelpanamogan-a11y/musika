@@ -1,10 +1,12 @@
 """Musika API entrypoint. Runs with: uvicorn app.main:app --host 0.0.0.0 --port 8000"""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.errors import register_exception_handlers
-from app.routers import applications, auth, dashboard, gigs, health, invites, musicians, reviews
+from app.core.uploads import uploads_root
+from app.routers import applications, auth, dashboard, gigs, health, invites, musicians, photos, reviews
 
 
 def _maybe_init_sentry() -> None:
@@ -46,7 +48,13 @@ def create_app() -> FastAPI:
     app.include_router(invites.router, prefix="/api/v1")
     app.include_router(reviews.router, prefix="/api/v1")
     app.include_router(dashboard.router, prefix="/api/v1")
+    app.include_router(photos.router, prefix="/api/v1")
     app.include_router(health.router)
+    # Profile photos are public (they appear on the musician directory), so
+    # they are served as static files rather than through an authenticated
+    # endpoint. The folder holds only images the server itself validated.
+    uploads_root().mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads", StaticFiles(directory=str(uploads_root())), name="uploads")
     register_exception_handlers(app)
     return app
 

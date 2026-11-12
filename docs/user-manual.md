@@ -59,7 +59,21 @@ profile**.
 Your profile is what venues see in the musician directory, so a photo-ready
 name, genres, rate and a demo link matter more than a long bio.
 
-### 3.2 Find and apply to a gig
+### 3.2 Add a photo
+
+At the top of *My profile* there is a round avatar.
+
+- No photo yet? The button says **Upload photo**. Click it, choose an image
+  from your computer, and it uploads straight away. The button then says
+  **Change photo**.
+- Already have one? **Remove** clears it and puts your initials back.
+- To see how it looks, open the musician directory — your photo is next to
+  your name there and on your own profile page.
+
+**What is accepted:** JPEG, PNG or WebP, up to 2 MB. If the file is not really
+an image, or it is too big, the screen says so and keeps your current photo.
+
+### 3.3 Find and apply to a gig
 
 1. Click **Find gigs** (or *Gigs* in the top bar).
 2. Filter by search text, genre, location, status, and sort order.
@@ -70,7 +84,7 @@ name, genres, rate and a demo link matter more than a long bio.
 
 Your application appears as **pending** under *My applications*.
 
-### 3.3 Manage your applications
+### 3.4 Manage your applications
 
 *My applications* shows every application with its current status:
 
@@ -83,18 +97,18 @@ Your application appears as **pending** under *My applications*.
 
 *Withdraw* is available while an application is still pending.
 
-### 3.4 Respond to an invite
+### 3.5 Respond to an invite
 
 *Invites* lists invites sent to you. **Accept** or **Decline**. Only one
 invite per recruiter can be pending at a time.
 
-### 3.5 Review a client
+### 3.6 Review a client
 
 After a gig is completed, open it and click **Leave a review**. Give 1–5 stars
 and an optional comment. Your rating of the client is saved alongside the
 client's rating of you.
 
-### 3.6 Your dashboard
+### 3.7 Your dashboard
 
 *Dashboard* shows pending / accepted / rejected applications, upcoming booked
 gigs, waiting invites, and your average rating and review count.
@@ -150,6 +164,11 @@ their profile in the directory.
 *Dashboard* shows your open / booked / completed / cancelled gig counts and
 how many applicants are waiting for your decision.
 
+The **Your photo** card at the top of the dashboard is where you upload your
+own photo (JPEG, PNG or WebP, up to 2 MB) — musicians see it next to your
+name when they apply to your gig. Click **Upload photo**, pick a file, and it
+uploads straight away. **Remove** clears it.
+
 ---
 
 ## 5. Recruiter guide
@@ -173,6 +192,10 @@ cannot invite yourself.
 *Dashboard* shows how many invites you have sent, and how many were accepted
 or declined.
 
+The **Your photo** card at the top of the dashboard is where you upload your
+own photo (JPEG, PNG or WebP, up to 2 MB). Click **Upload photo**, pick a
+file, and it uploads straight away. **Remove** clears it.
+
 ---
 
 ## 6. Reference: all screens
@@ -191,9 +214,9 @@ or declined.
 | Musician directory | `/musicians` | Browse and filter musicians |
 | Musician profile | `/musicians/:id` | View a musician, their reviews, and send an invite |
 | Discover music | `/songs` | Browse tracks from the community |
-| Dashboard | `/dashboard` | Role-specific counts and recent activity |
+| Dashboard | `/dashboard` | Role-specific counts, recent activity, and your photo |
 | My applications | `/applications/mine` | Track and withdraw applications |
-| My profile | `/profile/me` | Edit your musician profile |
+| My profile | `/profile/me` | Edit your musician profile and upload your photo |
 | Invites | `/invites/mine` | Accept or decline invites |
 
 ---
@@ -207,3 +230,6 @@ or declined.
 | "Session expired. Please log in again." | Your session was revoked — this happens after logging out or resetting your password in another browser. |
 | The page is blank | Run `flutter clean` then `flutter pub get`, then restart `run_frontend.cmd` |
 | No gigs or musicians visible | The database is empty — run `python -m app.seed --force` in `backend/` |
+| "That file is not a valid JPEG, PNG or WebP image" | The file was renamed but is not really an image. Save it as a real PNG or JPEG and try again. |
+| "Photo is too large" | The file is over 2 MB. Resize it, or crop it, and upload again. |
+| The photo does not appear after uploading | It may still be loading. Refresh the page; if it is still missing, the upload failed — check the message on the screen. |

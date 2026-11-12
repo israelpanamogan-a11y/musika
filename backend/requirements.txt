@@ -12,3 +12,5 @@ pytest>=8.3
 pytest-asyncio>=0.24
 httpx>=0.28
 sentry-sdk>=2.0
+# Multipart form parsing, needed for the profile photo upload endpoint.
+python-multipart>=0.0.9

@@ -11,6 +11,37 @@ String apiBaseUrl() {
   return 'http://127.0.0.1:8001/api/v1';
 }
 
+/// The API origin without the versioned path, e.g. "http://127.0.0.1:8001".
+///
+/// Profile photos are served as static files from "/uploads/..." on the API
+/// origin — not from under "/api/v1" — so image URLs have to be resolved
+/// against this, not against [apiBaseUrl].
+String apiOrigin() {
+  final base = Uri.parse(apiBaseUrl());
+  final segs = base.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (segs.isNotEmpty && segs.last.toLowerCase() == 'v1') {
+    segs.removeLast();
+  }
+  return Uri(
+    scheme: base.scheme,
+    host: base.host,
+    port: base.hasPort ? base.port : null,
+    pathSegments: segs,
+  ).toString();
+}
+
+/// Turn a server-relative photo path into something an <img> can load.
+///
+/// Accepts an absolute URL too (so a future CDN or S3 URL just works), and
+/// returns null when there is no photo.
+String? resolvePhotoUrl(String? photoUrl) {
+  if (photoUrl == null || photoUrl.trim().isEmpty) return null;
+  final raw = photoUrl.trim();
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+  if (raw.startsWith('/')) return '${apiOrigin()}$raw';
+  return '${apiOrigin()}/$raw';
+}
+
 class ApiException implements Exception {
   final String message;
   final String? code;

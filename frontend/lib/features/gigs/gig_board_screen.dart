@@ -417,15 +417,10 @@ class _OpportunityCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: MusikaColors.accentSoft,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: MusikaColors.border),
-                    ),
-                    child: const Icon(Icons.music_note_outlined, size: 16, color: MusikaColors.accent),
+                  UserAvatar(
+                    photoUrl: g.clientPhotoUrl,
+                    name: g.clientName ?? 'Venue',
+                    radius: 17,
                   ),
                   const SizedBox(width: 11),
                   Expanded(

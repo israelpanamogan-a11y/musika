@@ -143,7 +143,7 @@ class _MusicianDetailScreenState extends ConsumerState<MusicianDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(radius: 28, backgroundColor: const Color(0xFF00E5A0), child: Text(m.name.isNotEmpty ? m.name[0] : '?', style: const TextStyle(color: Color(0xFF00281A), fontWeight: FontWeight.w800, fontSize: 22))),
+                          UserAvatar(photoUrl: m.photoUrl, name: m.name, radius: 28),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(

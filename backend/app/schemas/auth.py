@@ -51,4 +51,5 @@ class UserOut(BaseModel):
     name: str
     email: EmailStr
     location: str
+    photo_url: str | None = None
     created_at: dt.datetime

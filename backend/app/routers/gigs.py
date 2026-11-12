@@ -22,6 +22,7 @@ async def _gig_out(db: AsyncSession, gig: Gig) -> GigOut:
         id=gig.id,
         client_id=gig.client_id,
         client_name=client.name if client else None,
+        client_photo_url=client.photo_url if client else None,
         title=gig.title,
         genre_needed=gig.genre_needed,
         location=gig.location,

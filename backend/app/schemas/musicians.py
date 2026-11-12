@@ -12,6 +12,7 @@ class MusicianOut(BaseModel):
     name: str
     email: str
     location: str
+    photo_url: str | None = None
     genres: list[str]
     bio: str
     rate_min: decimal.Decimal

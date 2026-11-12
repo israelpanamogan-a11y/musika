@@ -6,9 +6,10 @@ class MusikaUser {
   final String name;
   final String email;
   final String location;
+  final String? photoUrl;
   final String? createdAt;
 
-  MusikaUser({required this.id, required this.role, required this.name, required this.email, required this.location, this.createdAt});
+  MusikaUser({required this.id, required this.role, required this.name, required this.email, required this.location, this.photoUrl, this.createdAt});
 
   factory MusikaUser.fromJson(Map<String, dynamic> j) => MusikaUser(
         id: j['id'].toString(),
@@ -16,6 +17,7 @@ class MusikaUser {
         name: j['name'].toString(),
         email: j['email'].toString(),
         location: (j['location'] ?? '').toString(),
+        photoUrl: j['photo_url']?.toString(),
         createdAt: j['created_at']?.toString(),
       );
 }
@@ -25,6 +27,7 @@ class Musician {
   final String name;
   final String email;
   final String location;
+  final String? photoUrl;
   final List<String> genres;
   final String bio;
   final double rateMin;
@@ -43,6 +46,7 @@ class Musician {
     required this.bio,
     required this.rateMin,
     required this.available,
+    this.photoUrl,
     this.demoLink,
     this.averageRating,
     this.reviewCount = 0,
@@ -56,6 +60,7 @@ class Musician {
         name: j['name'].toString(),
         email: j['email'].toString(),
         location: (j['location'] ?? '').toString(),
+        photoUrl: j['photo_url']?.toString(),
         genres: ((j['genres'] as List?) ?? []).map((e) => e.toString()).toList(),
         bio: (j['bio'] ?? '').toString(),
         rateMin: double.tryParse(j['rate_min']?.toString() ?? '0') ?? 0,
@@ -71,6 +76,7 @@ class Gig {
   final String id;
   final String clientId;
   final String? clientName;
+  final String? clientPhotoUrl;
   final String title;
   final String genreNeeded;
   final String location;
@@ -85,6 +91,7 @@ class Gig {
     required this.id,
     required this.clientId,
     this.clientName,
+    this.clientPhotoUrl,
     required this.title,
     required this.genreNeeded,
     required this.location,
@@ -100,6 +107,7 @@ class Gig {
         id: j['id'].toString(),
         clientId: (j['client_id'] ?? '').toString(),
         clientName: j['client_name']?.toString(),
+        clientPhotoUrl: j['client_photo_url']?.toString(),
         title: j['title'].toString(),
         genreNeeded: (j['genre_needed'] ?? '').toString(),
         location: (j['location'] ?? '').toString(),

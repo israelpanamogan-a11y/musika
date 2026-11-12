@@ -37,5 +37,9 @@ Thumbs.db
 # Local DB dumps/logs
 *.log
 
+# Uploaded profile photos — runtime data, never committed
+backend/uploads/
+uploads/
+
 # Submission packaging output
 dist/

@@ -4,7 +4,7 @@ This report records the automated verification performed on the system, plus
 the manual evaluation results. It is the evidence behind the claims in Chapter
 4 (Results) of the paper.
 
-**Tested build:** commit `main`, 11 November 2026
+**Tested build:** commit `main`, 12 November 2026
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 (Dart 3.13) · API on `http://127.0.0.1:8001` · database `musika_api`
 
@@ -14,23 +14,25 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend unit + integration | `pytest -q` | **61 passed**, 0 failed |
+| Backend unit + integration | `pytest -q` | **76 passed**, 0 failed |
 | Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
 | Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
-| Feature audit (every endpoint the UI uses) | `python scripts/feature_audit.py` | **29 / 29 passed** |
-| Frontend widget tests | `flutter test` | **8 passed**, 0 failed |
+| Feature audit (every endpoint the UI uses) | `python scripts/feature_audit.py` | **37 / 37 passed** |
+| Frontend widget tests | `flutter test test/widget_test.dart` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
+| Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
+| Frontend photo-upload tests | `flutter test test/photo_test.dart` | **14 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
-| Manual test cases | see `docs/manual-test-cases.md` | **20 / 20 passed** |
+| Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 197** (61 + 21 + 9 + 29 + 8 + 45 + 24), plus 20 manual cases.
+**Total automated checks: 257** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 14 + 24), plus 25 manual cases.
 
 ---
 
 ## 2. Backend test suite
 
-`pytest -q` — 61 passed in 68.83s. The suite creates and resets a dedicated
+`pytest -q` — 76 passed in 67.30s. The suite creates and resets a dedicated
 `musika_test` database for every test, so it never touches demo data.
 
 | Test file | Tests | What it covers |
@@ -47,6 +49,7 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | `test_rate_limits.py` | 4 | Write limits trip on post-gig and apply, the limit is per user rather than per IP, error envelope shape |
 | `test_database_url.py` | 9 | Managed-Postgres URLs (`?sslmode=require`, `?channel_binding=…`) are translated for asyncpg, and local URLs are left untouched |
 | `test_health.py` | 1 | `/health` reports the database as connected |
+| `test_photos.py` | 15 | Profile photo upload and removal, the file being served back, the photo appearing on the profile, in the musician directory and on the venue's gigs, rejection of a non-image, of a mis-declared type, of an oversized file and of an empty file, a crafted filename not escaping the upload folder, replacing a photo deleting the old file, one user not affecting another, and all three roles being able to upload |
 
 ### What the suite is deliberately checking
 
@@ -64,6 +67,24 @@ that calls the API directly and asserts the refusal:
 | No self-invites, no duplicate pending invites | `test_invite_happy_and_rules` |
 | Logout revokes sessions | `test_logout_revokes_all_refresh_tokens` |
 | Reset tokens are single-use and hashed | `test_reset_token_is_single_use`, `test_stored_reset_token_is_hashed` |
+| Only a real image may be uploaded | `test_rejects_a_file_that_is_not_really_an_image` |
+| The declared content type is not trusted | `test_rejects_a_declared_type_that_is_not_an_image` |
+| An upload cannot exceed the size limit | `test_rejects_an_oversized_upload` |
+| A client's filename cannot escape the upload folder | `test_a_crafted_filename_cannot_escape_the_upload_folder` |
+| One account cannot change another account's photo | `test_one_user_cannot_see_or_change_another_users_photo` |
+
+### The upload rules, and why they are written this way
+
+An uploaded file is the one place where the client fully controls the input,
+so the server checks the bytes rather than believing what the client says.
+
+| Rule | How it is enforced |
+| --- | --- |
+| The file must really be a JPEG, PNG or WebP | The **magic bytes** are sniffed (`app/core/uploads.py`); the declared `Content-Type` is only a hint. A text file renamed to `.png` is rejected with 415. |
+| The file must be under 2 MB | The limit is applied **while the bytes are read** (`read_limited`), so a client that lies about (or omits) `Content-Length` is still refused with 413. |
+| The filename cannot be used to attack the filesystem | The stored name is a **server-generated UUID**; the client's filename is never used on disk. |
+| A photo belongs to one account only | The route has **no user id in it** — it always acts on the signed-in user, so there is nothing to tamper with. |
+| The upload folder cannot grow without bound | Replacing a photo **deletes the previous file**, and the tests use a temporary folder so they leave nothing behind. |
 
 ---
 
@@ -90,7 +111,7 @@ token still valid until it expires · forgot-password returns 202 · unknown
 email also returns 202 (no account enumeration) · reset token stored as a
 64-character hash · invalid reset token rejected · short password rejected.
 
-### Feature audit — 29 / 29 passed
+### Feature audit — 37 / 37 passed
 
 `backend/scripts/feature_audit.py` calls **every endpoint the web UI calls**,
 as each role, against the live database — and checks not just the status code
@@ -102,6 +123,7 @@ but that the data is right. It covers:
 | Musician | Profile read and update, my applications, invites received, dashboard |
 | Client | Post a gig, gig detail, edit gig, dashboard |
 | Recruiter | Dashboard, invites sent |
+| Profile photos | Upload a photo, the photo showing on the profile, the photo showing in the musician directory, a client uploading a photo, that photo showing on their gigs, a text file being refused (415), and the photo being removed |
 | The full loop | Apply → client sees applicants → accept → gig is `booked` → complete → both sides review → musician's average rating updates |
 | Permission guards | Musician cannot post a gig (403) · client cannot apply (403) · non-owner cannot see applicants (403) · anonymous dashboard refused (401) · a settled application cannot be withdrawn (409) · a completed gig cannot be cancelled (409) |
 
@@ -111,7 +133,8 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 8 passed. `flutter analyze` — no issues found.
+`flutter test` — 90 passed (8 widget + 45 responsive + 23 access-control + 14
+photo-upload). `flutter analyze` — no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -131,6 +154,23 @@ the normal test pass, and are regenerated with
 `flutter test tool/render_preview.dart --update-goldens` after a design
 change.
 
+### Photo-upload tests — 14 passed
+
+`frontend/test/photo_test.dart` covers the parts of the photo feature that
+belong to the client: turning the server's path into a URL it can load,
+showing initials when there is no photo, and the whole upload / reject /
+cancel / remove flow on the profile screen.
+
+| Test | What it covers |
+| --- | --- |
+| `resolvePhotoUrl` (3) | An absolute URL is left alone, a server-relative path is resolved against the API origin, and an empty value becomes null |
+| `UserAvatar` (3) | Initials when there is no photo, the photo is used when there is one, a single-letter name falls back to one letter |
+| `PhotoRow` (4) | Upload offered when there is no photo, change and remove offered when there is one, controls disabled while busy, and the button actually firing |
+| Profile flow (4) | A successful upload updates the preview, a rejected upload shows the server's message and leaves the preview alone, cancelling the file dialog changes nothing, and removing the photo clears the preview |
+
+The file picker is behind a provider (`photoPickerProvider`), so the widget
+tests swap in a fake instead of opening a real file dialog.
+
 ### Responsive tests — 45 passed
 
 `frontend/test/responsive_test.dart` renders **every screen** at **four
@@ -148,18 +188,20 @@ control on two screens, and the dashboard statistic cards.
 
 ## 5. Manual test cases
 
-20 cases covering the core workflow and each business rule were executed
-against the running system. **All 20 passed.** The full table with steps,
-expected results, actual results and the pass/fail column is in
-`docs/manual-test-cases.md`.
+25 cases covering the core workflow, each business rule and the profile photo
+feature were executed against the running system. **All 25 passed.** The full
+table with steps, expected results, actual results and the pass/fail column is
+in `docs/manual-test-cases.md`.
 
 ---
 
 ## 6. Usability test
 
-*To be completed by the student.* The procedure, the three participant tasks,
-the 10-item SUS questionnaire and the scoring formula are provided as a
-template in `docs/manual-test-cases.md`.
+*To be completed by the student.* The complete kit is in
+`docs/usability/` — the plan, the task scripts, the consent form, the
+per-participant note sheet and a script that tabulates the results into the
+summary table. All that is left is to hand it to five people and fill in the
+sheets.
 
 **Target:** at least 90 % task completion across 5–10 classmates using the
 seeded demo accounts. Because the participants use fictional data only, no
@@ -177,7 +219,7 @@ personal information is collected.
 | Recruiters can send invites that musicians accept or decline | `test_invites.py`, `acceptance.py`, TC-08 |
 | Participants review each other after completion and the average rating updates | `test_reviews.py`, `acceptance.py`, TC-07 |
 | A dashboard for each role | `test_dashboard.py` |
-| Verified with automated tests and a classroom usability test | this report; usability test pending |
+| Verified with automated tests and a classroom usability test | this report; the usability kit is in `docs/usability/`, results pending |
 
 ---
 

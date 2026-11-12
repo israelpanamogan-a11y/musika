@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     # Public web URL, used to build links in emails (e.g. password reset).
     public_web_url: str = "http://127.0.0.1:3000"
     password_reset_minutes: int = 60
+    # Profile photo uploads.
+    # `upload_dir` is resolved relative to the backend package root, so it
+    # works the same whether the API is started from backend/ or the repo root.
+    upload_dir: str = "uploads"
+    # Hard ceiling on an uploaded photo. The limit is enforced while the
+    # bytes are read, not taken from the client's Content-Length header.
+    photo_max_bytes: int = 2 * 1024 * 1024  # 2 MB
 
     @field_validator("database_url", mode="before")
     @classmethod

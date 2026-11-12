@@ -1,14 +1,15 @@
 # Musika — Manual test cases
 
-Twenty cases covering the core workflow and every business rule in the
-project plan. Each case was executed against the running system
-(`uvicorn app.main:app --reload --port 8001` with the seeded database), and the
-**Actual result** column below is the recorded output, not an expectation.
+Twenty-five cases covering the core workflow, every business rule in the
+project plan, and the profile photo feature. Each case was executed against
+the running system (`uvicorn app.main:app --reload --port 8001` with the
+seeded database), and the **Actual result** column below is the recorded
+output, not an expectation.
 
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 · API on `http://127.0.0.1:8001` · database `musika_api`.
 
-**Result summary: 20 / 20 passed.**
+**Result summary: 25 / 25 passed.**
 
 | ID | Steps | Expected result | Actual result | Result |
 | --- | --- | --- | --- | --- |
@@ -32,6 +33,11 @@ project plan. Each case was executed against the running system
 | TC-18 | Client cancels a gig that has a pending application | The gig becomes `cancelled` and the pending application is rejected | gig=cancelled, application=['rejected'] | **PASS** |
 | TC-19 | Cancel a gig that is already completed | Rejected with 409 conflict | HTTP 409 (conflict) | **PASS** |
 | TC-20 | Submit a review with a rating outside 1–5 | Rejected with 422 validation_error | HTTP 422 (validation_error) | **PASS** |
+| TC-21 | Upload a valid PNG as a profile photo | HTTP 200; the photo is stored and served back | HTTP 200, photo_url=/uploads/photos/<user>/<uuid>.png; GET on it returns 200 image/png | **PASS** |
+| TC-22 | Upload a text file renamed to `.png` | Rejected with 415 unsupported_media_type | HTTP 415 (unsupported_media_type) | **PASS** |
+| TC-23 | Upload a file larger than 2 MB | Rejected with 413 file_too_large | HTTP 413 (file_too_large) | **PASS** |
+| TC-24 | Upload a photo whose filename is `../../../../etc/passwd.png` | The upload succeeds but the stored name is server-generated; nothing is written outside the upload folder | HTTP 200; photo_url contains no `..` | **PASS** |
+| TC-25 | Upload a photo without logging in | Rejected with 401 not_authenticated | HTTP 401 (not_authenticated) | **PASS** |
 
 ## How to re-run these
 
@@ -54,12 +60,33 @@ one visible action in the interface:
 | TC-17 | My applications → Withdraw |
 | TC-18, TC-19 | Gig detail (as owner) → Cancel gig |
 | TC-20 | Review screen, star rating |
+| TC-21, TC-22, TC-23, TC-24, TC-25 | Profile screen → "Upload photo" (or Dashboard → "Your photo" for a client or recruiter) |
 
 ## Usability test (to be completed by the student)
 
 The plan calls for 5–10 classmates to complete three tasks with the demo
 accounts, plus a short questionnaire. This is the one evaluation activity that
-requires people rather than code, so it is left as a template.
+requires people rather than code.
+
+**The complete kit is in [`docs/usability/`](usability/README.md):**
+
+| File | What it is |
+| --- | --- |
+| [`usability/01-plan.md`](usability/01-plan.md) | Objectives, method, who to recruit, metrics, ethics, how to analyse the results |
+| [`usability/02-tasks.md`](usability/02-tasks.md) | The task scripts to read aloud, with the success criteria for each |
+| [`usability/03-consent-form.md`](usability/03-consent-form.md) | Consent form and what happens to the notes |
+| [`usability/04-note-sheet.md`](usability/04-note-sheet.md) | The sheet to write on during the session |
+| [`usability/05-sus-questionnaire.md`](usability/05-sus-questionnaire.md) | The 10-item SUS form and the scoring, with a worked example |
+| [`scripts/usability_report.py`](../scripts/usability_report.py) | Turns the filled-in spreadsheets into the results table |
+
+**To run it:** fill in `usability/results/tasks.csv` and
+`usability/results/sus.csv` with your own results, then run
+
+```bash
+python scripts/usability_report.py
+```
+
+and paste the summary it prints into the table below.
 
 **Participants:** ___ / 5–10 · **Date:** __________
 

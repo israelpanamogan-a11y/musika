@@ -28,6 +28,8 @@ both sides leave a review. Recruiters can also invite musicians directly.
 - User accounts with three roles, JWT login with refresh tokens, logout that
   revokes sessions, and single-use password reset
 - Musician profiles: genres, bio, minimum rate in pesos, availability, demo link
+- Profile photos for every role, uploaded from the interface and validated on
+  the server (real image type, size limit, server-generated filename)
 - Gigs: post, edit, cancel, complete, with filters
 - Applications: apply, withdraw, accept, reject
 - Invites: send, accept, decline
@@ -40,7 +42,7 @@ both sides leave a review. Recruiters can also invite musicians directly.
 
 - Real payments, commissions, subscriptions
 - Public hosting, custom domain, real users
-- Messaging, notifications, profile photos, audio or video upload
+- Messaging, notifications, audio or video upload
 - Identity verification of musicians or venues
 - Legal review for the Data Privacy Act (not needed because no real data is collected)
 - Native Android/iOS apps
@@ -49,9 +51,9 @@ both sides leave a review. Recruiters can also invite musicians directly.
 
 | Role | Who they represent | What they can do |
 | --- | --- | --- |
-| **Musician** | Solo artists, bands, session players | Edit profile, browse gigs, apply with a message and demo link, withdraw, accept or decline invites, review the client |
-| **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician |
-| **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses |
+| **Musician** | Solo artists, bands, session players | Edit profile and photo, browse gigs, apply with a message and demo link, withdraw, accept or decline invites, review the client |
+| **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician, upload a photo |
+| **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses, upload a photo |
 
 ## The core loop
 
@@ -171,7 +173,7 @@ Sign-up also works: **Sign up** picks musician/client/recruiter and logs you in.
 cd backend
 .venv\Scripts\activate
 pytest -q
-# Expected: 61 passed
+# Expected: 76 passed
 ```
 
 > The test suite always runs against the dedicated **`musika_test`** database —
@@ -184,12 +186,14 @@ python scripts/acceptance.py
 # Expected: ACCEPTANCE: 21/21 passed
 python scripts/acceptance_auth.py
 # Expected: AUTH ACCEPTANCE: 9/9 passed
+python scripts/feature_audit.py
+# Expected: 37/37 checks passed
 
 # Frontend widget tests
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 8 passed
+# Expected: No issues found; 90 passed
 
 # Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
 flutter test tool/render_preview.dart --update-goldens
@@ -215,10 +219,11 @@ python scripts/serve_web.py     # http://127.0.0.1:3000, deep links work
 
 | Folder | What lives here |
 | --- | --- |
-| `backend/app/routers/` | FastAPI routers in the style of `auth.py` — musicians, gigs, applications, invites, reviews, dashboard |
+| `backend/app/routers/` | FastAPI routers in the style of `auth.py` — musicians, gigs, applications, invites, reviews, dashboard, photos |
 | `backend/app/schemas/` | Pydantic request/response models; lists return `{items, total, limit, offset}` |
 | `backend/app/models/` | SQLAlchemy models: users, musician_profiles, gigs, applications, invites, reviews, password_reset_tokens |
-| `backend/alembic/` | Migrations `0001_initial` (native enums, trigram + genre indexes) and `0002_auth_hardening` |
+| `backend/app/core/uploads.py` | Profile-photo validation: magic-byte sniffing, size limit, server-generated filenames |
+| `backend/alembic/` | Migrations `0001_initial` (native enums, trigram + genre indexes), `0002_auth_hardening`, `0003_profile_photos` |
 | `backend/scripts/` | End-to-end acceptance scripts run against a live API |
 | `backend/tests/` | Pytest suite, self-resetting `musika_test` database |
 | `frontend/lib/core/` | Theme, Dio API client with 401 refresh, token storage, router, shared widgets |
@@ -226,9 +231,10 @@ python scripts/serve_web.py     # http://127.0.0.1:3000, deep links work
 | `frontend/assets/fonts/` | Inter variable font (bundled — no CDN dependency) |
 | `frontend/tool/` | Visual-regression renderer — see `docs/design-system.md` |
 | `docs/` | `diagrams.md`, `manual-test-cases.md`, `test-report.md`, `user-manual.md`, `design-system.md`, `academic-use-notice.md`, `lean-canvas.md`, `openapi.json` |
+| `docs/usability/` | The complete usability test kit: plan, task scripts, consent form, note sheet, SUS form, results templates |
 | `docs/future-work/` | Deployment and launch work that is **not** part of this project |
 | `old files/` | **Prototype v1 (archived)** - the original Flask prototype, kept as evidence of the first iteration |
-| `scripts/` | Submission packaging, clean-setup verification, and a local SPA preview server |
+| `scripts/` | Submission packaging, clean-setup verification, usability report, and a local SPA preview server |
 
 ## Technology stack
 
@@ -249,6 +255,7 @@ python scripts/serve_web.py     # http://127.0.0.1:3000, deep links work
 - `POST /applications/{id}/accept|reject|withdraw`
 - `POST /invites`, `GET /invites/mine`, `POST /invites/{id}/accept|decline`
 - `POST /gigs/{id}/reviews`, `GET /dashboard`, plus `POST /auth/*` and `GET /health`
+- `POST /profile/photo`, `DELETE /profile/photo` — upload or remove your own photo
 
 Full specification: `docs/openapi.json`, or the live page at
 http://127.0.0.1:8001/docs.
@@ -263,6 +270,10 @@ http://127.0.0.1:8001/docs.
 - No self-invites and no duplicate pending invites.
 - Logout revokes every refresh token for the account; password reset tokens are
   single-use and stored hashed.
+- A profile photo must really be a JPEG, PNG or WebP image (checked by its
+  bytes, not by the name the client sent), must be under 2 MB, and is stored
+  under a server-generated name. The upload route always acts on the signed-in
+  user, so one account can never change another's photo.
 
 ## Troubleshooting
 
@@ -286,7 +297,7 @@ These are deliberate scope decisions, not defects:
 - **No public deployment.** The system runs locally. Deployment work that was
   prepared in advance is documented in `docs/future-work/`.
 - **No real users.** All data is fictional seed data; see the academic use notice.
-- **No messaging, notifications, profile photos, or audio/video upload.**
+- **No messaging, notifications, or audio/video upload.**
 - **No identity verification** of musicians or venues.
 - **The rate limiter is in-process**, so it resets when the API restarts and is
   per-instance rather than shared.
@@ -300,10 +311,9 @@ These are deliberate scope decisions, not defects:
 
 Not part of this project — see `docs/future-work/`:
 
-Payment handling and commission · messaging and notifications · profile photos
-and audio demos · identity verification · public deployment with monitoring and
-a persistent rate limiter · legal review for the Data Privacy Act · native
-mobile apps.
+Payment handling and commission · messaging and notifications · audio demos ·
+identity verification · public deployment with monitoring and a persistent rate
+limiter · legal review for the Data Privacy Act · native mobile apps.
 
 ## Documentation
 
@@ -311,8 +321,9 @@ mobile apps.
 | --- | --- |
 | `docs/diagrams.md` | Use-case, ERD, architecture, and the apply→accept→complete→review flowchart (with PNG exports in `docs/diagrams/`) |
 | `docs/user-manual.md` | Step-by-step guide for each role, with screen references |
-| `docs/manual-test-cases.md` | 20 manual test cases with expected/actual results, plus the usability-test template |
+| `docs/manual-test-cases.md` | 25 manual test cases with expected/actual results, plus the usability-test results table |
 | `docs/test-report.md` | Automated test results, requirements coverage, and known limitations of the test suite |
+| `docs/usability/` | The complete usability test kit — plan, task scripts, consent form, note sheet, SUS form, results templates, and the script that tabulates the results |
 | `docs/design-system.md` | Front-end design tokens, typography, and page anatomy |
 | `docs/academic-use-notice.md` | Statement that all data is fictional and no real personal data should be entered |
 | `docs/lean-canvas.md` | Background business concept (hypothetical — not implemented) |

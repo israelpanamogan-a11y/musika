@@ -24,6 +24,8 @@ FORBIDDEN_DIR_NAMES = {
     ".venv", "venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     "build", ".dart_tool", ".idea", ".vscode", ".git", "node_modules",
     ".gradle", ".idea_modules", "dist", "coverage", ".eggs",
+    # Runtime data — uploaded profile photos are never part of the source.
+    "uploads",
 }
 FORBIDDEN_FILE_NAMES = {".env", ".DS_Store", "Thumbs.db"}
 

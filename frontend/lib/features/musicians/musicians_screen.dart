@@ -351,15 +351,6 @@ class _ArtistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = musician;
-    final initials = m.name.isEmpty
-        ? '?'
-        : m.name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((w) => w.isNotEmpty)
-            .take(2)
-            .map((w) => w[0].toUpperCase())
-            .join();
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -377,25 +368,7 @@ class _ArtistCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: MusikaColors.accentSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: MusikaColors.border),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      initials,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: MusikaColors.accent,
-                      ),
-                    ),
-                  ),
+                  UserAvatar(photoUrl: m.photoUrl, name: m.name, radius: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Row(

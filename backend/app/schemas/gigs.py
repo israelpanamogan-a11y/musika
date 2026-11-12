@@ -29,6 +29,7 @@ class GigOut(BaseModel):
     id: uuid.UUID
     client_id: uuid.UUID
     client_name: str | None = None
+    client_photo_url: str | None = None
     title: str
     genre_needed: str
     location: str

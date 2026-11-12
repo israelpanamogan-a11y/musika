@@ -22,6 +22,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     location: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    # Profile photo. Holds a server-relative public path such as
+    # "/uploads/photos/<user_id>/<uuid>.jpg" (never a filesystem path and
+    # never a client-supplied filename). NULL means "no photo uploaded".
+    photo_url: Mapped[str | None] = mapped_column(String(400), nullable=True)
     # Phase 6: bump to invalidate every issued refresh token (logout-all, password reset).
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[dt.datetime] = mapped_column(
