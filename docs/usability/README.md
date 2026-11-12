@@ -13,7 +13,7 @@ documents, two spreadsheets and one script.
 | [`03-consent-form.md`](03-consent-form.md) | Consent form and what happens to the notes | Print one per participant; sign before the session |
 | [`04-note-sheet.md`](04-note-sheet.md) | The sheet you write on during the session | Print one per participant |
 | [`05-sus-questionnaire.md`](05-sus-questionnaire.md) | The 10-item SUS form and how to score it | Hand to the participant at the end |
-| [`../scripts/usability_report.py`](../scripts/usability_report.py) | Turns the two spreadsheets into the results table | Run after the last participant |
+| [`../../scripts/usability_report.py`](../../scripts/usability_report.py) | Turns the two spreadsheets into the results table | Run after the last participant |
 
 ## The short version
 
