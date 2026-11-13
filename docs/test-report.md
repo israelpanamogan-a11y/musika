@@ -22,11 +22,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
 | Frontend photo-upload tests | `flutter test test/photo_test.dart` | **16 passed**, 0 failed |
+| Frontend dashboard tests | `flutter test test/dashboard_test.dart` | **9 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 259** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 24), plus 25 manual cases.
+**Total automated checks: 268** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 24), plus 25 manual cases.
 
 ---
 
@@ -133,8 +134,8 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 92 passed (8 widget + 45 responsive + 23 access-control + 16
-photo-upload). `flutter analyze` — no issues found.
+`flutter test` — 101 passed (8 widget + 45 responsive + 23 access-control + 16
+photo-upload + 9 dashboard). `flutter analyze` — no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -170,6 +171,26 @@ cancel / remove flow on the profile screen.
 
 The file picker is behind a provider (`photoPickerProvider`), so the widget
 tests swap in a fake instead of opening a real file dialog.
+
+### Dashboard tests — 9 passed
+
+`frontend/test/dashboard_test.dart` covers the dashboard for the three roles:
+the greeting and the profile card, the profile-strength bar and the advice
+under it, the six "at a glance" numbers, the "needs your reply" card and the
+name it shows, and the recent-activity rows with their titles, types and
+status pills.
+
+| Test | What it covers |
+| --- | --- |
+| `greets the user and shows their profile card` | The greeting, the role/location/genres line, the strength label and percentage, and the availability line |
+| `says what is missing from the profile` | The advice under the bar names the parts that are missing |
+| `shows the stat cards for the role` | The six musician numbers, with their labels |
+| `asks for a reply and names who is waiting` | The musician sees "1 invite is waiting", who sent it, and the button that takes them there |
+| `a client is told an applicant is waiting` | The client sees the applicant count, who applied, which gig, and a "View applicants" button |
+| `recent activity shows the title, the type and the status` | The activity rows show the title, the type and the status pill |
+| `an activity row shows initials from the first two words` | "AUDIT loop gig" reads "AL", "Star Label PH" reads "SL" |
+| `the profile card offers the photo and profile actions` | The upload and edit buttons |
+| `a client is offered to post a gig instead of edit a profile` | The second button is role-appropriate |
 
 ### Responsive tests — 45 passed
 

@@ -228,6 +228,53 @@ class Review {
       );
 }
 
+/// The signed-in user's own profile, as the dashboard shows it.
+class DashboardProfile {
+  final String name;
+  final String location;
+  final String? photoUrl;
+  final String role;
+  final List<String> genres;
+  final bool available;
+
+  /// How much of the profile is filled in, 0-100.
+  final int strength;
+
+  /// The parts that are not filled in, as friendly labels.
+  final List<String> missing;
+
+  DashboardProfile({
+    required this.name,
+    required this.location,
+    required this.role,
+    this.photoUrl,
+    this.genres = const [],
+    this.available = true,
+    this.strength = 0,
+    this.missing = const [],
+  });
+
+  factory DashboardProfile.fromJson(Map<String, dynamic> j) => DashboardProfile(
+        name: (j['name'] ?? '').toString(),
+        location: (j['location'] ?? '').toString(),
+        photoUrl: j['photo_url']?.toString(),
+        role: (j['role'] ?? '').toString(),
+        genres: ((j['genres'] as List?) ?? []).map((e) => e.toString()).toList(),
+        available: (j['available'] ?? true) == true,
+        strength: int.tryParse(j['strength']?.toString() ?? '0') ?? 0,
+        missing: ((j['missing'] as List?) ?? []).map((e) => e.toString()).toList(),
+      );
+
+  /// "Add a photo and a bio so venues recognise you."
+  String hint(String audience) {
+    if (missing.isEmpty) return 'Your profile is looking sharp.';
+    final list = missing.length == 1
+        ? missing.first
+        : '${missing.sublist(0, missing.length - 1).join(', ')} and ${missing.last}';
+    return 'Add $list so $audience recognise you.';
+  }
+}
+
 class Dashboard {
   final String role;
   final Map<String, dynamic> raw;
@@ -243,6 +290,21 @@ class Dashboard {
 
   int? get(String key) => raw[key] is int ? raw[key] as int : int.tryParse(raw[key]?.toString() ?? '');
   double? getD(String key) => raw[key] == null ? null : double.tryParse(raw[key].toString());
+
+  DashboardProfile? get profile {
+    final p = raw['profile'];
+    if (p is Map<String, dynamic>) return DashboardProfile.fromJson(p);
+    return null;
+  }
+
+  /// How many things are waiting for this user to answer.
+  int get replyNeededCount => get('reply_needed_count') ?? 0;
+
+  /// Who is waiting on the user.
+  String? get replyNeededFrom => raw['reply_needed_from']?.toString();
+
+  /// What the wait is about (the gig title, for an application).
+  String? get replyNeededContext => raw['reply_needed_context']?.toString();
 }
 
 class MusikaPage<T> {

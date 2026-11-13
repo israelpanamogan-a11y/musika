@@ -98,9 +98,16 @@ const _dashboard = {
   'applications_pending': 2, 'applications_accepted': 1, 'applications_rejected': 0,
   'applications_withdrawn': 0, 'upcoming_booked_gigs': 1, 'invites_waiting': 1,
   'average_rating': 4.9, 'review_count': 12,
+  'profile': {
+    'name': 'Luna Acoustic', 'location': 'Manila', 'photo_url': null,
+    'role': 'musician', 'genres': ['Acoustic', 'Pop'], 'available': true,
+    'strength': 80, 'missing': ['a photo'],
+  },
+  'reply_needed_count': 1, 'reply_needed_from': 'Star Label PH',
+  'reply_needed_context': null,
   'recent_activity': [
     {'type': 'application', 'id': 'a1', 'status': 'pending', 'title': 'Friday night acoustic set'},
-    {'type': 'invite', 'id': 'i1', 'status': 'sent', 'from': 'Star Label PH'},
+    {'type': 'invite', 'id': 'i1', 'status': 'sent', 'title': 'Star Label PH'},
   ],
 };
 

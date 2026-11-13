@@ -111,6 +111,23 @@ client's rating of you.
 
 ### 3.7 Your dashboard
 
+*Dashboard* is your workspace. It has four parts:
+
+- **Your profile** — your photo, your name, whether you are available for
+  gigs, and a **profile strength** bar. The bar counts five things: a photo,
+  a bio, a demo link, your genres and your rate. It tells you what is still
+  missing, so you know what to add next. **Upload photo** opens the file
+  picker; **Edit profile** takes you to the profile form.
+- **Needs your reply** — if something is waiting on you, it appears here: an
+  invite to answer, an applicant to review, or a musician who has not replied
+  to your invite. The button takes you straight to it.
+- **At a glance** — the six numbers that matter for your role.
+- **Recent activity** — your latest applications, invites and gigs, each with
+  its status. **View all** opens the full list.
+
+A client or a recruiter sees the same layout, with their own numbers and a
+**Post a gig** or **Find musicians** button in place of **Edit profile**.
+
 *Dashboard* shows pending / accepted / rejected applications, upcoming booked
 gigs, waiting invites, and your average rating and review count.
 

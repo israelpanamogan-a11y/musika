@@ -5,12 +5,67 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
-from app.models import Application, Gig, Invite, Review, User
-from app.schemas.dashboard import DashboardOut
+from app.models import Application, Gig, Invite, MusicianProfile, Review, User
+from app.schemas.dashboard import DashboardOut, DashboardProfile
 from app.core.deps import get_current_user
 
 router = APIRouter(tags=["dashboard"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
+
+
+def _strength(checks: list[tuple[str, bool]]) -> tuple[int, list[str]]:
+    """How much of a profile is filled in (0-100), and which parts are not."""
+    if not checks:
+        return 100, []
+    done = sum(1 for _, ok in checks if ok)
+    missing = [label for label, ok in checks if not ok]
+    return round(done / len(checks) * 100), missing
+
+
+async def _own_profile(db: AsyncSession, user: User) -> DashboardProfile:
+    """The signed-in user's own profile, for the dashboard's profile card."""
+    if user.role == "musician":
+        profile = await db.get(MusicianProfile, user.id)
+        genres = list(profile.genres or []) if profile else []
+        bio = (profile.bio or "") if profile else ""
+        demo = (profile.demo_link or "") if profile else ""
+        rate = float(profile.rate_min) if profile else 0.0
+        strength, missing = _strength(
+            [
+                ("a photo", bool(user.photo_url)),
+                ("a bio", bool(bio.strip())),
+                ("a demo link", bool(demo.strip())),
+                ("your genres", bool(genres)),
+                ("your rate", rate > 0),
+            ]
+        )
+        return DashboardProfile(
+            name=user.name,
+            location=user.location,
+            photo_url=user.photo_url,
+            role=user.role,
+            genres=genres,
+            available=profile.available if profile else True,
+            strength=strength,
+            missing=missing,
+        )
+
+    # A client or a recruiter has no genres or demo link, so the bar covers
+    # what they can actually fill in.
+    strength, missing = _strength(
+        [
+            ("a photo", bool(user.photo_url)),
+            ("your location", bool((user.location or "").strip())),
+        ]
+    )
+    return DashboardProfile(
+        name=user.name,
+        location=user.location,
+        photo_url=user.photo_url,
+        role=user.role,
+        strength=strength,
+        missing=missing,
+    )
 
 
 @router.get("/dashboard", response_model=DashboardOut)
@@ -70,8 +125,19 @@ async def get_dashboard(
         recent = [
             {"type": "application", "id": str(aid), "status": s, "title": t} for aid, s, t in recent_apps
         ] + [
-            {"type": "invite", "id": str(iid), "status": s, "from": n} for iid, s, n in recent_invites
+            {"type": "invite", "id": str(iid), "status": s, "title": n} for iid, s, n in recent_invites
         ]
+        # The recruiter who is waiting on the musician's answer.
+        pending_invite = (
+            await db.execute(
+                select(User.name)
+                .select_from(Invite)
+                .join(User, User.id == Invite.recruiter_id)
+                .where(Invite.musician_id == uid, Invite.status == "sent")
+                .order_by(Invite.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
         return DashboardOut(
             role=role,
             user_id=uid,
@@ -84,6 +150,9 @@ async def get_dashboard(
             average_rating=avg,
             review_count=int(avg_row[1] or 0),
             recent_activity=recent,
+            profile=await _own_profile(db, current_user),
+            reply_needed_count=int(invites_waiting),
+            reply_needed_from=pending_invite,
         )
 
     if role == "client":
@@ -113,6 +182,18 @@ async def get_dashboard(
         recent = [
             {"type": "gig", "id": str(gid), "status": s, "title": t} for gid, t, s in recent_gigs
         ]
+        # The musician waiting on the venue's decision, and which gig it is for.
+        pending_applicant = (
+            await db.execute(
+                select(User.name, Gig.title)
+                .select_from(Application)
+                .join(User, User.id == Application.musician_id)
+                .join(Gig, Gig.id == Application.gig_id)
+                .where(Gig.client_id == uid, Application.status == "pending")
+                .order_by(Application.created_at.desc())
+                .limit(1)
+            )
+        ).first()
         return DashboardOut(
             role=role,
             user_id=uid,
@@ -123,6 +204,10 @@ async def get_dashboard(
             gigs_total=sum(status_counts.values()),
             applicants_awaiting_decision=int(awaiting),
             recent_activity=recent,
+            profile=await _own_profile(db, current_user),
+            reply_needed_count=int(awaiting),
+            reply_needed_from=pending_applicant[0] if pending_applicant else None,
+            reply_needed_context=pending_applicant[1] if pending_applicant else None,
         )
 
     if role == "recruiter":
@@ -153,8 +238,19 @@ async def get_dashboard(
             )
         ).all()
         recent = [
-            {"type": "invite", "id": str(iid), "status": s, "to": n} for iid, s, n in recent_invites
+            {"type": "invite", "id": str(iid), "status": s, "title": n} for iid, s, n in recent_invites
         ]
+        # The musician who has not answered the invite yet.
+        pending_musician = (
+            await db.execute(
+                select(User.name)
+                .select_from(Invite)
+                .join(User, User.id == Invite.musician_id)
+                .where(Invite.recruiter_id == uid, Invite.status == "sent")
+                .order_by(Invite.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
         return DashboardOut(
             role=role,
             user_id=uid,
@@ -168,6 +264,14 @@ async def get_dashboard(
             gigs_cancelled=gig_status.get("cancelled", 0),
             gigs_total=sum(gig_status.values()),
             recent_activity=recent,
+            profile=await _own_profile(db, current_user),
+            reply_needed_count=status_counts.get("sent", 0),
+            reply_needed_from=pending_musician,
         )
 
-    return DashboardOut(role=role, user_id=uid, recent_activity=[])
+    return DashboardOut(
+        role=role,
+        user_id=uid,
+        recent_activity=[],
+        profile=await _own_profile(db, current_user),
+    )

@@ -1,3 +1,7 @@
+/// The role dashboard: your own profile, what needs your reply, the numbers
+/// at a glance, and your recent activity.
+library;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +11,9 @@ import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/photo_service.dart';
+import '../../core/theme/musika_theme.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
-import '../../core/widgets/photo_row.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -22,8 +26,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   bool _photoBusy = false;
   String? _photoError;
 
-  /// Held in state so a rebuild (e.g. after a photo upload) does not fire
-  /// another request; [_reload] is the only thing that creates a new one.
+  /// Held in state so a rebuild (after a photo upload) does not fire another
+  /// request; [_reload] is the only thing that creates a new one.
   late Future<Dashboard> _future;
 
   @override
@@ -37,14 +41,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Dashboard.fromJson(res.data as Map<String, dynamic>);
   }
 
-  void _reload() => setState(() { _future = _load(); });
+  void _reload() => setState(() => _future = _load());
 
   /// Upload (or replace) the signed-in user's photo.
-  ///
-  /// Clients and recruiters have no profile page of their own, so the
-  /// dashboard is where they manage it.
   Future<void> _pickPhoto() async {
-    setState(() { _photoBusy = true; _photoError = null; });
+    setState(() {
+      _photoBusy = true;
+      _photoError = null;
+    });
     final outcome = await ref.read(photoServiceProvider).pickAndUpload();
     if (!mounted) return;
     if (outcome.cancelled) {
@@ -52,15 +56,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return;
     }
     if (outcome.error != null) {
-      setState(() { _photoBusy = false; _photoError = outcome.error; });
+      setState(() {
+        _photoBusy = false;
+        _photoError = outcome.error;
+      });
       return;
     }
     setState(() => _photoBusy = false);
     await ref.read(authProvider.notifier).refreshUser();
+    _reload();
   }
 
   Future<void> _removePhoto() async {
-    setState(() { _photoBusy = true; _photoError = null; });
+    setState(() {
+      _photoBusy = true;
+      _photoError = null;
+    });
     final outcome = await ref.read(photoServiceProvider).remove();
     if (!mounted) return;
     setState(() {
@@ -68,131 +79,681 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (outcome.error != null) _photoError = outcome.error;
     });
     await ref.read(authProvider.notifier).refreshUser();
+    _reload();
   }
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).valueOrNull?.user;
     if (user == null) return const LoadingView();
+
     return pagePadding(
+      maxWidth: 1060,
       child: FutureBuilder<Dashboard>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) return const LoadingView(label: 'Loading dashboard…');
-          if (snap.hasError) return ErrorView(message: snap.error is DioException ? parseDioError(snap.error! as DioException).message : 'Couldn\'t load dashboard.', onRetry: _reload);
-          final d = snap.data!;
-          final tiles = <Widget>[];
-          if (user.role == 'musician') {
-            tiles.addAll([
-              _Stat(label: 'Pending applications', value: '${d.get("applications_pending") ?? 0}', icon: Icons.hourglass_empty, go: '/applications/mine'),
-              _Stat(label: 'Accepted', value: '${d.get("applications_accepted") ?? 0}', icon: Icons.check_circle_outline, go: '/applications/mine'),
-              _Stat(label: 'Rejected', value: '${d.get("applications_rejected") ?? 0}', icon: Icons.cancel_outlined, go: '/applications/mine'),
-              _Stat(label: 'Upcoming booked gigs', value: '${d.get("upcoming_booked_gigs") ?? 0}', icon: Icons.event_available_outlined, go: '/applications/mine'),
-              _Stat(label: 'Invites waiting', value: '${d.get("invites_waiting") ?? 0}', icon: Icons.mail_outline, go: '/invites/mine'),
-              _Stat(label: 'Average rating', value: d.getD('average_rating') == null ? '—' : d.getD('average_rating')!.toStringAsFixed(1), icon: Icons.star_outline),
-              _Stat(label: 'Reviews', value: '${d.get("review_count") ?? 0}', icon: Icons.rate_review_outlined, go: '/musicians/${user.id}'),
-            ]);
-          } else if (user.role == 'client') {
-            tiles.addAll([
-              _Stat(label: 'Open gigs', value: '${d.get("gigs_open") ?? 0}', icon: Icons.mic_outlined, go: '/gigs/new'),
-              _Stat(label: 'Applicants awaiting decision', value: '${d.get("applicants_awaiting_decision") ?? 0}', icon: Icons.people_outline, go: '/gigs'),
-              _Stat(label: 'Booked gigs', value: '${d.get("gigs_booked") ?? 0}', icon: Icons.check_circle_outline, go: '/gigs'),
-              _Stat(label: 'Completed gigs', value: '${d.get("gigs_completed") ?? 0}', icon: Icons.flag_outlined, go: '/gigs'),
-              _Stat(label: 'Total gigs', value: '${d.get("gigs_total") ?? 0}', icon: Icons.music_note_outlined, go: '/gigs'),
-            ]);
-          } else if (user.role == 'recruiter') {
-            tiles.addAll([
-              _Stat(label: 'Invites sent', value: '${d.get("invites_sent") ?? 0}', icon: Icons.send_outlined, go: '/invites/mine'),
-              _Stat(label: 'Accepted', value: '${d.get("invites_accepted") ?? 0}', icon: Icons.check_circle_outline, go: '/invites/mine'),
-              _Stat(label: 'Declined', value: '${d.get("invites_declined") ?? 0}', icon: Icons.cancel_outlined, go: '/invites/mine'),
-              _Stat(label: 'Pending', value: '${d.get("invites_pending") ?? 0}', icon: Icons.hourglass_empty, go: '/invites/mine'),
-              _Stat(label: 'My open gigs', value: '${d.get("gigs_open") ?? 0}', icon: Icons.mic_outlined, go: '/gigs/new'),
-            ]);
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const LoadingView(label: 'Loading your workspace…');
           }
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            PageHead(
-              eyebrow: 'Your workspace',
-              title: 'Hello, ${user.name}',
-              subtitle: 'Role: ${user.role} • ${user.location}',
-            ),
-            Card(
-              margin: const EdgeInsets.only(bottom: 20),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Your photo', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
-                    const SizedBox(height: 4),
-                    const Text('Musicians and venues see this next to your name.', style: TextStyle(color: Color(0xFF8B9691), fontSize: 13)),
-                    if (_photoError != null) ...[
-                      const SizedBox(height: 10),
-                      Text(_photoError!, style: const TextStyle(color: Color(0xFFFF9296), fontSize: 13)),
-                    ],
-                    const SizedBox(height: 14),
-                    PhotoRow(
-                      photoUrl: user.photoUrl,
-                      name: user.name,
-                      busy: _photoBusy,
-                      onUpload: _pickPhoto,
-                      onRemove: user.photoUrl == null ? null : _removePhoto,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: tiles.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isPhone(context) ? 2 : 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 142,
-              ),
-              itemBuilder: (_, i) => tiles[i],
-            ),
-            const SizedBox(height: 20),
-            const Text('Recent activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
-            const SizedBox(height: 10),
-            if (d.recentActivity.isEmpty)
-              const EmptyView(title: 'Nothing yet', hint: 'Your latest applications, gigs, and invites land here.')
-            else
-              ...d.recentActivity.map((a) => Card(child: ListTile(title: Text(a.toString(), style: const TextStyle(color: Color(0xFF8B9691), fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis)))),
-            const SizedBox(height: 16),
-            Wrap(spacing: 10, children: [
-              ElevatedButton(onPressed: () => context.go('/gigs'), child: const Text('Browse gigs')),
-              OutlinedButton(onPressed: () => context.go('/musicians'), child: const Text('Find musicians')),
-            ]),
-          ]);
+          if (snap.hasError) {
+            return ErrorView(
+              message: snap.error is DioException
+                  ? parseDioError(snap.error! as DioException).message
+                  : 'Couldn\'t load your dashboard.',
+              onRetry: _reload,
+            );
+          }
+          final d = snap.data!;
+          return _DashboardBody(
+            dashboard: d,
+            photoBusy: _photoBusy,
+            photoError: _photoError,
+            onPickPhoto: _pickPhoto,
+            onRemovePhoto: _removePhoto,
+          );
         },
       ),
     );
   }
 }
 
-class _Stat extends StatelessWidget {
+class _DashboardBody extends StatelessWidget {
+  final Dashboard dashboard;
+  final bool photoBusy;
+  final String? photoError;
+  final VoidCallback onPickPhoto;
+  final VoidCallback onRemovePhoto;
+
+  const _DashboardBody({
+    required this.dashboard,
+    required this.photoBusy,
+    required this.photoError,
+    required this.onPickPhoto,
+    required this.onRemovePhoto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final role = dashboard.role;
+    final profile = dashboard.profile;
+    final narrow = isPhone(context);
+
+    final cards = <Widget>[
+      _ProfileCard(
+        profile: profile,
+        role: role,
+        busy: photoBusy,
+        error: photoError,
+        onPickPhoto: onPickPhoto,
+        onRemovePhoto: onRemovePhoto,
+      ),
+      _NeedsReplyCard(dashboard: dashboard, role: role),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PageHead(
+          eyebrow: 'Your workspace',
+          title: 'Hello, ${profile?.name ?? ''}',
+          subtitle: _subtitle(profile),
+          titleSize: 44,
+          padding: const EdgeInsets.only(bottom: 26),
+        ),
+
+        // --- the two cards ------------------------------------------------
+        if (narrow)
+          Column(children: [
+            cards[0],
+            const SizedBox(height: 16),
+            cards[1],
+          ])
+        else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 20),
+                Expanded(child: cards[1]),
+              ],
+            ),
+          ),
+        const SizedBox(height: 34),
+
+        // --- the numbers --------------------------------------------------
+        const Text(
+          'At a glance',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _StatGrid(role: role, dashboard: dashboard),
+        const SizedBox(height: 30),
+
+        // --- recent activity ----------------------------------------------
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text(
+              'Recent activity',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => context.go(_activityRoute(role)),
+              child: const Text('View all'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _ActivityList(role: role, items: dashboard.recentActivity),
+        const SizedBox(height: 26),
+
+        // --- the two big buttons -------------------------------------------
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            ElevatedButton(
+              onPressed: () => context.go('/gigs'),
+              child: const Text('Browse gigs'),
+            ),
+            OutlinedButton(
+              onPressed: () => context.go('/musicians'),
+              child: const Text('Find musicians'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  static String _subtitle(DashboardProfile? profile) {
+    if (profile == null) return '';
+    final role = switch (profile.role) {
+      'musician' => 'Musician',
+      'client' => 'Client',
+      'recruiter' => 'Recruiter',
+      _ => profile.role,
+    };
+    final parts = <String>[role];
+    if (profile.location.isNotEmpty) parts.add(profile.location);
+    if (profile.genres.isNotEmpty) parts.add(profile.genres.join(', '));
+    return parts.join(' · ');
+  }
+
+  static String _activityRoute(String role) => switch (role) {
+        'musician' => '/applications/mine',
+        'recruiter' => '/invites/mine',
+        _ => '/gigs',
+      };
+}
+
+/// The user's own profile, with how complete it is and the way to fix it.
+class _ProfileCard extends StatelessWidget {
+  final DashboardProfile? profile;
+  final String role;
+  final bool busy;
+  final String? error;
+  final VoidCallback onPickPhoto;
+  final VoidCallback onRemovePhoto;
+
+  const _ProfileCard({
+    required this.profile,
+    required this.role,
+    required this.busy,
+    required this.error,
+    required this.onPickPhoto,
+    required this.onRemovePhoto,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final name = p?.name ?? '';
+    final strength = p?.strength ?? 0;
+
+    final statusLine = switch (role) {
+      'musician' => (p?.available ?? true)
+          ? 'Available for gigs'
+          : 'Not taking gigs right now',
+      'client' => 'Posting gigs as a venue',
+      'recruiter' => 'Sending invites as a label',
+      _ => '',
+    };
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                UserAvatar(
+                  photoUrl: p?.photoUrl,
+                  name: name,
+                  radius: 28,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: MusikaColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        statusLine,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: MusikaColors.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+
+            // --- profile strength ------------------------------------------
+            Row(
+              children: [
+                const Text(
+                  'Profile strength',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: MusikaColors.muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$strength%',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: (strength / 100).clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: MusikaColors.panel,
+                valueColor: const AlwaysStoppedAnimation(MusikaColors.accent),
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (error != null)
+              Text(
+                error!,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: MusikaColors.red,
+                ),
+              )
+            else
+              Text(
+                p?.hint(role == 'musician' ? 'venues' : 'people') ?? '',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: MusikaColors.muted,
+                ),
+              ),
+            const SizedBox(height: 18),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: busy ? null : onPickPhoto,
+                  child: Text(
+                    p?.photoUrl == null ? 'Upload photo' : 'Change photo',
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: busy
+                      ? null
+                      : () => context.go(
+                            switch (role) {
+                              'musician' => '/profile/me',
+                              'client' => '/gigs/new',
+                              _ => '/musicians',
+                            },
+                          ),
+                  child: Text(
+                    switch (role) {
+                      'musician' => 'Edit profile',
+                      'client' => 'Post a gig',
+                      _ => 'Find musicians',
+                    },
+                  ),
+                ),
+                if (p?.photoUrl != null)
+                  TextButton(
+                    onPressed: busy ? null : onRemovePhoto,
+                    child: const Text('Remove photo'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The card that asks for an answer: an invite to answer, an application to
+/// review, or a musician who has not replied.
+class _NeedsReplyCard extends StatelessWidget {
+  final Dashboard dashboard;
+  final String role;
+
+  const _NeedsReplyCard({required this.dashboard, required this.role});
+
+  @override
+  Widget build(BuildContext context) {
+    final count = dashboard.replyNeededCount;
+    final from = dashboard.replyNeededFrom;
+    final context_ = dashboard.replyNeededContext;
+
+    final (String headline, String body, String button, String route) = switch (role) {
+      'musician' => (
+          count == 1 ? '1 invite is waiting' : '$count invites are waiting',
+          from == null
+              ? 'An invite is waiting for you. Respond soon so the slot stays open.'
+              : '$from sent you an invite. Respond soon so the slot stays open.',
+          'View invite',
+          '/invites/mine',
+        ),
+      'client' => (
+          count == 1 ? '1 applicant is waiting' : '$count applicants are waiting',
+          from == null
+              ? 'Somebody applied for one of your gigs. Review the applicants and pick one.'
+              : '$from applied for ${context_ ?? 'one of your gigs'}. Review the applicants and pick one.',
+          'View applicants',
+          '/gigs',
+        ),
+      _ => (
+          count == 1 ? '1 invite has no reply' : '$count invites have no reply',
+          from == null
+              ? 'A musician has not answered your invite yet.'
+              : '$from has not answered your invite yet. A nudge often helps.',
+          'View invites',
+          '/invites/mine',
+        ),
+    };
+
+    final waiting = count > 0;
+
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: waiting ? const Color(0x0D00E5A0) : MusikaColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: waiting ? const Color(0x4D00E5A0) : MusikaColors.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Eyebrow('Needs your reply'),
+          const SizedBox(height: 12),
+          Text(
+            waiting ? headline : 'Nothing needs you right now',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            waiting
+                ? body
+                : 'When something needs your answer it will show up here.',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              height: 1.55,
+              color: MusikaColors.muted,
+            ),
+          ),
+          const SizedBox(height: 20),
+          if (waiting)
+            ElevatedButton(
+              onPressed: () => context.go(route),
+              child: Text(button),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The six numbers, in a three-column grid.
+class _StatGrid extends StatelessWidget {
+  final String role;
+  final Dashboard dashboard;
+
+  const _StatGrid({required this.role, required this.dashboard});
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = switch (role) {
+      'musician' => [
+          _Stat('Pending applications', '${dashboard.get("applications_pending") ?? 0}', Icons.hourglass_empty),
+          _Stat('Accepted', '${dashboard.get("applications_accepted") ?? 0}', Icons.check_circle_outline),
+          _Stat('Rejected', '${dashboard.get("applications_rejected") ?? 0}', Icons.cancel_outlined),
+          _Stat('Upcoming booked gigs', '${dashboard.get("upcoming_booked_gigs") ?? 0}', Icons.calendar_today_outlined),
+          _Stat('Average rating', _rating(dashboard.getD('average_rating')), Icons.star_outline),
+          _Stat('Reviews', '${dashboard.get("review_count") ?? 0}', Icons.chat_bubble_outline),
+        ],
+      'client' => [
+          _Stat('Open gigs', '${dashboard.get("gigs_open") ?? 0}', Icons.mic_outlined),
+          _Stat('Applicants awaiting decision', '${dashboard.get("applicants_awaiting_decision") ?? 0}', Icons.people_outline),
+          _Stat('Booked gigs', '${dashboard.get("gigs_booked") ?? 0}', Icons.check_circle_outline),
+          _Stat('Completed gigs', '${dashboard.get("gigs_completed") ?? 0}', Icons.flag_outlined),
+          _Stat('Cancelled gigs', '${dashboard.get("gigs_cancelled") ?? 0}', Icons.cancel_outlined),
+          _Stat('Total gigs', '${dashboard.get("gigs_total") ?? 0}', Icons.library_music_outlined),
+        ],
+      _ => [
+          _Stat('Invites sent', '${dashboard.get("invites_sent") ?? 0}', Icons.send_outlined),
+          _Stat('Accepted', '${dashboard.get("invites_accepted") ?? 0}', Icons.check_circle_outline),
+          _Stat('Declined', '${dashboard.get("invites_declined") ?? 0}', Icons.cancel_outlined),
+          _Stat('Awaiting a reply', '${dashboard.get("invites_pending") ?? 0}', Icons.hourglass_empty),
+          _Stat('My open gigs', '${dashboard.get("gigs_open") ?? 0}', Icons.mic_outlined),
+          _Stat('Total gigs', '${dashboard.get("gigs_total") ?? 0}', Icons.library_music_outlined),
+        ],
+    };
+
+    final columns = isPhone(context) ? 1 : (isTablet(context) ? 2 : 3);
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: stats.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        mainAxisExtent: 150,
+      ),
+      itemBuilder: (_, i) => _StatCard(stat: stats[i]),
+    );
+  }
+
+  static String _rating(double? value) =>
+      value == null ? '—' : value.toStringAsFixed(1);
+}
+
+class _Stat {
   final String label;
   final String value;
   final IconData icon;
-  final String? go;
-  const _Stat({required this.label, required this.value, required this.icon, this.go});
+  const _Stat(this.label, this.value, this.icon);
+}
+
+class _StatCard extends StatelessWidget {
+  final _Stat stat;
+  const _StatCard({required this.stat});
+
   @override
   Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        child: InkWell(
-          onTap: go == null ? null : () => context.go(go!),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, color: const Color(0xFF00E5A0)),
-              const SizedBox(height: 8),
-              Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
-              Text(label, style: const TextStyle(color: Color(0xFF8B9691), fontSize: 12.5), maxLines: 2),
-            ]),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(stat.icon, size: 22, color: MusikaColors.accent),
+              const SizedBox(height: 14),
+              Text(
+                stat.value,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                stat.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  color: MusikaColors.muted,
+                ),
+              ),
+            ],
           ),
         ),
       );
+}
+
+/// The list of recent applications, invites and gigs.
+class _ActivityList extends StatelessWidget {
+  final String role;
+  final List<dynamic> items;
+
+  const _ActivityList({required this.role, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(22),
+          child: Text(
+            'Nothing here yet. Your applications, invites and gigs will show up.',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              color: MusikaColors.muted,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            _ActivityRow(item: items[i] as Map<String, dynamic>),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  final Map<String, dynamic> item;
+  const _ActivityRow({required this.item});
+
+  /// Initials for a title that is not a name: the first letter of the first
+  /// two words, so "Friday Night Acoustic Set" reads "FN".
+  static String _titleInitials(String title) {
+    final words =
+        title.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return '?';
+    if (words.length == 1) return words.first[0].toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = (item['type'] ?? '').toString();
+    final status = (item['status'] ?? '').toString();
+    final rawTitle = (item['title'] ?? '').toString();
+
+    final (String title, String subtitle) = switch (type) {
+      'invite' => ('Invite from $rawTitle', 'Invite'),
+      'application' => (rawTitle, 'Application'),
+      'gig' => (rawTitle, 'Gig'),
+      _ => (rawTitle, type),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(
+        children: [
+          UserAvatar(
+            name: rawTitle,
+            radius: 20,
+            initials: _titleInitials(rawTitle),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: MusikaColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          StatusChip(status: status),
+        ],
+      ),
+    );
+  }
 }

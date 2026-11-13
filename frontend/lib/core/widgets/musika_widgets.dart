@@ -18,6 +18,10 @@ class UserAvatar extends StatelessWidget {
   /// accent background.
   final Color? foreground;
 
+  /// Overrides the initials. Normally they come from the name; a screen that
+  /// shows something that is not a name (a gig title, say) can pass its own.
+  final String? initials;
+
   const UserAvatar({
     super.key,
     required this.name,
@@ -25,9 +29,12 @@ class UserAvatar extends StatelessWidget {
     this.radius = 22,
     this.background,
     this.foreground,
+    this.initials,
   });
 
   String get _initials {
+    final override = initials;
+    if (override != null && override.isNotEmpty) return override;
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first.characters.first.toUpperCase();
@@ -152,18 +159,18 @@ class StatusChip extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'open':
       case 'accepted':
-      case 'sent':
         fg = const Color(0xFF5CF0BC);
         bg = const Color(0x1F00E5A0);
+        break;
+      case 'sent':
+      case 'completed':
+        fg = const Color(0xFF9DBFFB);
+        bg = const Color(0x224F83F1);
         break;
       case 'booked':
       case 'pending':
         fg = const Color(0xFFF6C453);
         bg = const Color(0x22F5A524);
-        break;
-      case 'completed':
-        fg = const Color(0xFF9DBFFB);
-        bg = const Color(0x224F83F1);
         break;
       case 'rejected':
       case 'declined':
@@ -192,6 +199,12 @@ class StatusChip extends StatelessWidget {
 
 /// Responsive helpers.
 bool isPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 640;
+
+/// A tablet-width screen: two columns rather than one or three.
+bool isTablet(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width >= 640 && width < 1000;
+}
 
 /// Previous / Next pager. Wraps instead of overflowing on a phone.
 class Pagination extends StatelessWidget {

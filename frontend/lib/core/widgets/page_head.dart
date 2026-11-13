@@ -11,6 +11,9 @@ class PageHead extends StatelessWidget {
   final Widget? action;
   final EdgeInsets padding;
 
+  /// Size of the headline. Null uses the theme's `headlineLarge`.
+  final double? titleSize;
+
   const PageHead({
     super.key,
     required this.title,
@@ -18,11 +21,14 @@ class PageHead extends StatelessWidget {
     this.subtitle,
     this.action,
     this.padding = const EdgeInsets.only(bottom: 24),
+    this.titleSize,
   });
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = Theme.of(context).textTheme.headlineLarge;
+    final titleStyle = titleSize == null
+        ? Theme.of(context).textTheme.headlineLarge
+        : Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: titleSize);
     final sub = subtitle == null
         ? null
         : Padding(
