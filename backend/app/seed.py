@@ -44,6 +44,25 @@ RECRUITERS: list[tuple[str, str, str]] = [
 ]
 
 
+def _clear_uploads() -> None:
+    """Delete every uploaded profile photo (used when reseeding)."""
+    import shutil
+
+    from app.core.uploads import photos_root
+
+    root = photos_root()
+    if not root.is_dir():
+        return
+    for item in root.iterdir():
+        try:
+            if item.is_dir():
+                shutil.rmtree(item, ignore_errors=True)
+            else:
+                item.unlink()
+        except OSError:
+            pass
+
+
 async def seed(force: bool) -> None:
     async with SessionMaker() as db:
         count = (await db.execute(select(func.count()).select_from(User))).scalar_one()
@@ -59,6 +78,11 @@ async def seed(force: bool) -> None:
             await db.execute(delete(MusicianProfile))
             await db.execute(delete(User))
             await db.commit()
+            # The accounts are being replaced, so their user ids change and
+            # any uploaded photo would be left behind with nothing pointing
+            # at it. Clear the folder too, so a reseed does not quietly fill
+            # the disk with orphaned images.
+            _clear_uploads()
 
         password_hash = hash_password("password123")
         people: dict[str, User] = {}

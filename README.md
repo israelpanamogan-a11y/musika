@@ -55,6 +55,38 @@ both sides leave a review. Recruiters can also invite musicians directly.
 | **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician, upload a photo |
 | **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses, upload a photo |
 
+### There is deliberately no admin role
+
+The project plan defines **exactly three roles**, and the system enforces
+nothing else. There is no administrator, moderator or back-office account
+that can see every user, edit other people's gigs, or override a business
+rule.
+
+That is a design decision, not an omission:
+
+- **It keeps the permission model honest.** Every rule in the system is
+  enforced against a *role*, and the rules are what the project is actually
+  demonstrating — only the gig owner accepts, only musicians apply, reviews
+  only after completion, one account cannot touch another's photo. An admin
+  that could bypass all of them would hide exactly what the project sets out
+  to prove.
+- **It matches the domain.** A gig marketplace has two parties to a gig, and
+  a third party (the recruiter) who introduces them. There is no natural
+  "platform operator" role in that model.
+- **It removes the privacy question.** With no account that can read
+  everyone's data, there is no back-office access to justify, which is why
+  the project does not need a Data Privacy Act review at prototype stage.
+
+If a moderator is ever genuinely needed, the honest way to add one is a new
+role with its own narrowly-scoped permissions — not an account that can do
+everything.
+
+**What fills the "admin" need in practice:** the **client** dashboard (your
+gigs, your applicants, your decisions) and the **recruiter** dashboard (your
+invites, their responses). To reset the demo data, run
+`python -m app.seed --force` in `backend/` — that is a database-level
+operation, not a web screen.
+
 ## The core loop
 
 1. A **client** posts a gig (title, genre, location, date, budget in ₱).
