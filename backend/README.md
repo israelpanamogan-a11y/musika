@@ -5,9 +5,10 @@ The full root README (Flutter setup, phone run, troubleshooting) lands in Phase 
 
 ## Quickstart (Windows, native Postgres)
 
-```
+```powershell
 cd backend
-py -3.12 -m venv .venv
+# Only create the environment if it is not there yet - see the warning below.
+if not exist ".venv\Scripts\python.exe" { py -3.12 -m venv .venv }
 .venv\Scripts\activate
 pip install -r requirements.txt
 alembic upgrade head
@@ -19,6 +20,29 @@ Open http://127.0.0.1:8001/docs
 
 > Port **8001** (not 8000) — the CabaGo backend on this machine uses 8000.
 > The frontend dev server uses port 3000 (see `run_backend.cmd` / `run_frontend.cmd`).
+
+> ### Do not re-create an existing `.venv`
+>
+> Running `python -m venv .venv` over an environment that already exists
+> **reppoints it at a different Python but leaves the installed packages
+> alone**. The compiled parts (`asyncpg`, `greenlet`, `pydantic-core`,
+> `sqlalchemy`) then no longer match the interpreter, and the API fails at
+> import time with errors like:
+>
+> ```
+> ModuleNotFoundError: No module named 'asyncpg.protocol.protocol'
+> ImportError: The SQLAlchemy asyncio module requires that the Python
+>             'greenlet' library is installed.
+> ```
+>
+> The fix is to reinstall the packages with the environment's own pip:
+>
+> ```powershell
+> .venv\Scripts\python.exe -m pip install --force-reinstall --no-cache-dir -r requirements.txt
+> ```
+>
+> To start completely fresh, delete the folder first:
+> `Remove-Item -Recurse -Force .venv` and then run the block above.
 
 ## Docker (Postgres 16)
 

@@ -21,14 +21,21 @@ if not exist ".venv\Scripts\python.exe" (
 
 call .venv\Scripts\activate.bat
 
-.venv\Scripts\python.exe -c "import uvicorn" 2>nul
+rem Check for something that needs a COMPILED extension, not just a pure
+rem Python package. If the environment was re-pointed at a different Python
+rem (by running "python -m venv .venv" over it), the compiled parts of
+rem asyncpg / greenlet / pydantic-core no longer match the interpreter and
+rem the API dies on import. Importing them here catches that and repairs it.
+.venv\Scripts\python.exe -c "import uvicorn, asyncpg, greenlet, sqlalchemy.ext.asyncio" 2>nul
 if errorlevel 1 (
-  echo Installing backend dependencies ^(first run only^) ...
-  python -m pip install --upgrade pip
-  python -m pip install -r requirements.txt
+  echo Installing backend dependencies ^(first run, or repairing a broken environment^) ...
+  .venv\Scripts\python.exe -m pip install --quiet --upgrade pip
+  .venv\Scripts\python.exe -m pip install --quiet --force-reinstall --no-cache-dir -r requirements.txt
   if errorlevel 1 (
     echo.
     echo ERROR: dependency install failed. See the output above.
+    echo If the environment was re-created over the top of an old one, delete
+    echo it and try again:  rmdir /s /q backend\.venv
     pause
     exit /b 1
   )

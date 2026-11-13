@@ -137,12 +137,22 @@ run_frontend.cmd    # Web  -> http://127.0.0.1:3000  (opens Chrome)
 ### 1 — Backend: venv, deps, env
 ```powershell
 cd backend
-py -3.12 -m venv .venv
+# Only create the environment if it is not there yet (see the warning below).
+if not exist ".venv\Scripts\python.exe" { py -3.12 -m venv .venv }
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
 # Edit .env if your Postgres password differs (default: postgres/postgres, db: musika_api)
 ```
+
+> **Never re-create an existing `.venv`.** Running `python -m venv .venv` over
+> one that already exists repoints it at a different Python but leaves the
+> installed packages alone, so the compiled parts (`asyncpg`, `greenlet`,
+> `pydantic-core`) stop matching the interpreter and the API fails with
+> *"No module named 'asyncpg.protocol.protocol'"*. If that happens, repair it
+> with
+> `.venv\Scripts\python.exe -m pip install --force-reinstall --no-cache-dir -r requirements.txt`
+> — or delete `.venv` and start over.
 
 ### 2 — Database: migrate + seed
 ```powershell
