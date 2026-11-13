@@ -23,11 +23,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
 | Frontend photo-upload tests | `flutter test test/photo_test.dart` | **16 passed**, 0 failed |
 | Frontend dashboard tests | `flutter test test/dashboard_test.dart` | **9 passed**, 0 failed |
+| Frontend applications tests | `flutter test test/applications_test.dart` | **8 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 268** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 24), plus 25 manual cases.
+**Total automated checks: 276** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 24), plus 25 manual cases.
 
 ---
 
@@ -134,8 +135,9 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 101 passed (8 widget + 45 responsive + 23 access-control + 16
-photo-upload + 9 dashboard). `flutter analyze` — no issues found.
+`flutter test` — 109 passed (8 widget + 45 responsive + 23 access-control + 16
+photo-upload + 9 dashboard + 8 applications). `flutter analyze` — no issues
+found.
 
 | Test | What it covers |
 | --- | --- |
@@ -191,6 +193,23 @@ status pills.
 | `an activity row shows initials from the first two words` | "AUDIT loop gig" reads "AL", "Star Label PH" reads "SL" |
 | `the profile card offers the photo and profile actions` | The upload and edit buttons |
 | `a client is offered to post a gig instead of edit a profile` | The second button is role-appropriate |
+
+### Applications tests — 8 passed
+
+`frontend/test/applications_test.dart` covers the "My applications" screen:
+the heading, the filter pills and their counts, the application rows, and the
+two actions.
+
+| Test | What it covers |
+| --- | --- |
+| `has the heading and the intro line` | The eyebrow, the title and the subtitle |
+| `shows a filter pill for each status with its count` | All / Pending / Accepted / Rejected, each with its count |
+| `lists every application with its message and status` | The gig title, the message the musician wrote, and the status |
+| `shows initials from the first two words of the gig title` | "AUDIT loop gig" reads "AL", "Friday Night Acoustic Set" reads "FN" |
+| `a pending application can be withdrawn` | The withdraw button posts to `/applications/{id}/withdraw` |
+| `filtering by pending shows only the pending one` | The filter narrows the list |
+| `the all filter shows everything again` | The filter can be cleared |
+| `offers a way to find more gigs` | The "Browse gigs" button |
 
 ### Responsive tests — 45 passed
 

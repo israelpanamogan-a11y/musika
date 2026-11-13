@@ -12,6 +12,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/api/photo_service.dart';
 import '../../core/theme/musika_theme.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
 
@@ -689,16 +690,6 @@ class _ActivityRow extends StatelessWidget {
   final Map<String, dynamic> item;
   const _ActivityRow({required this.item});
 
-  /// Initials for a title that is not a name: the first letter of the first
-  /// two words, so "Friday Night Acoustic Set" reads "FN".
-  static String _titleInitials(String title) {
-    final words =
-        title.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    if (words.isEmpty) return '?';
-    if (words.length == 1) return words.first[0].toUpperCase();
-    return (words[0][0] + words[1][0]).toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final type = (item['type'] ?? '').toString();
@@ -719,7 +710,7 @@ class _ActivityRow extends StatelessWidget {
           UserAvatar(
             name: rawTitle,
             radius: 20,
-            initials: _titleInitials(rawTitle),
+            initials: titleInitials(rawTitle),
           ),
           const SizedBox(width: 14),
           Expanded(

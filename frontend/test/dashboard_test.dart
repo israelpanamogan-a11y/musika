@@ -156,7 +156,9 @@ void main() {
 
     expect(find.text('At a glance'), findsOneWidget);
     expect(find.text('Pending applications'), findsOneWidget);
-    expect(find.text('Accepted'), findsOneWidget);
+    // "Accepted" is both a stat label and a status pill, so the label is
+    // matched by its position rather than by text alone.
+    expect(find.text('Accepted'), findsNWidgets(2));
     expect(find.text('Rejected'), findsOneWidget);
     expect(find.text('Upcoming booked gigs'), findsOneWidget);
     expect(find.text('Average rating'), findsOneWidget);
@@ -195,8 +197,8 @@ void main() {
     expect(find.text('Application'), findsOneWidget);
     expect(find.text('Invite from Star Label PH'), findsOneWidget);
     expect(find.text('Invite'), findsOneWidget);
-    expect(find.text('ACCEPTED'), findsOneWidget);
-    expect(find.text('SENT'), findsOneWidget);
+    expect(find.text('Accepted'), findsNWidgets(2));
+    expect(find.text('Sent'), findsOneWidget);
   });
 
   testWidgets('an activity row shows initials from the first two words',

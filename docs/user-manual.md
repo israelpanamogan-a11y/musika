@@ -87,7 +87,14 @@ Your application appears as **pending** under *My applications*.
 
 ### 3.4 Manage your applications
 
-*My applications* shows every application with its current status:
+*My applications* lists every gig you applied for.
+
+- **The filter pills** at the top narrow the list: **All**, **Pending**,
+  **Accepted** or **Rejected**. Each shows how many are in that state.
+- **Each row** shows the gig, the message you wrote with your application,
+  and its current status.
+- **Withdraw** appears while an application is still pending — after that the
+  venue's decision is final, so the row offers **View gig** instead.
 
 | Status | Meaning |
 | --- | --- |

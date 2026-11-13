@@ -148,7 +148,10 @@ class EmptyView extends StatelessWidget {
       );
 }
 
-/// Pill status chip (open/booked/completed/…).
+/// Status chip (open/booked/completed/…).
+///
+/// A soft tinted rounded rectangle with a thin border and the status in
+/// ordinary sentence case, which is how the reference designs show it.
 class StatusChip extends StatelessWidget {
   final String status;
   const StatusChip({super.key, required this.status});
@@ -182,16 +185,34 @@ class StatusChip extends StatelessWidget {
         fg = MusikaColors.muted;
         bg = MusikaColors.panel;
     }
+    final label = switch (status.toLowerCase()) {
+      'open' => 'Open',
+      'accepted' => 'Accepted',
+      'rejected' => 'Rejected',
+      'declined' => 'Declined',
+      'cancelled' => 'Cancelled',
+      'booked' => 'Booked',
+      'completed' => 'Completed',
+      'pending' => 'Pending',
+      'sent' => 'Sent',
+      'withdrawn' => 'Withdrawn',
+      _ => status,
+    };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: fg.withValues(alpha: 0.35)),
       ),
       child: Text(
-        status.toUpperCase(),
-        style: TextStyle(fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.7, color: fg),
+        label,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
       ),
     );
   }
