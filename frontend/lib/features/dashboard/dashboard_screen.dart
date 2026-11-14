@@ -89,7 +89,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     if (user == null) return const LoadingView();
 
     return pagePadding(
-      maxWidth: 1060,
+      maxWidth: 820,
       child: FutureBuilder<Dashboard>(
         future: _future,
         builder: (context, snap) {
@@ -710,7 +710,7 @@ class _ActivityRow extends StatelessWidget {
           UserAvatar(
             name: rawTitle,
             radius: 20,
-            initials: titleInitials(rawTitle),
+            initials: initialsOf(rawTitle),
           ),
           const SizedBox(width: 14),
           Expanded(

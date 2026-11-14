@@ -13,13 +13,12 @@ String formatDateShort(String? iso) {
   return DateFormat('MMM d, yyyy').format(d);
 }
 
-/// Initials for a title that is not a person's name — the first letter of
-/// the first two words, so "Friday Night Acoustic Set" reads "FN".
+/// Initials for a name or a title — the first letter of the first two words,
+/// so "Friday Night Acoustic Set" reads "FN" and "Star Label PH" reads "SL".
 ///
-/// (A person's name uses the first and last word instead, which is what
-/// [UserAvatar] does by default.)
-String titleInitials(String title) {
-  final words = title.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+/// This is the rule the reference designs use for every avatar.
+String initialsOf(String text) {
+  final words = text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
   if (words.isEmpty) return '?';
   if (words.length == 1) return words.first[0].toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();

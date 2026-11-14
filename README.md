@@ -30,6 +30,8 @@ both sides leave a review. Recruiters can also invite musicians directly.
 - Musician profiles: genres, bio, minimum rate in pesos, availability, demo link
 - Profile photos for every role, uploaded from the interface and validated on
   the server (real image type, size limit, server-generated filename)
+- A notification centre in the header bell: the things waiting on you, and
+  your recent activity, each linking to the screen it came from
 - Gigs: post, edit, cancel, complete, with filters
 - Applications: apply, withdraw, accept, reject
 - Invites: send, accept, decline
@@ -42,7 +44,7 @@ both sides leave a review. Recruiters can also invite musicians directly.
 
 - Real payments, commissions, subscriptions
 - Public hosting, custom domain, real users
-- Messaging, notifications, audio or video upload
+- Messaging, push or email notifications, audio or video upload
 - Identity verification of musicians or venues
 - Legal review for the Data Privacy Act (not needed because no real data is collected)
 - Native Android/iOS apps
@@ -341,7 +343,9 @@ These are deliberate scope decisions, not defects:
 - **No public deployment.** The system runs locally. Deployment work that was
   prepared in advance is documented in `docs/future-work/`.
 - **No real users.** All data is fictional seed data; see the academic use notice.
-- **No messaging, notifications, or audio/video upload.**
+- **No messaging, and no push or email notifications.** The header bell shows
+  what is waiting on you and your recent activity, but it is derived from the
+  dashboard rather than stored as notifications.
 - **No identity verification** of musicians or venues.
 - **The rate limiter is in-process**, so it resets when the API restarts and is
   per-instance rather than shared.
@@ -355,7 +359,8 @@ These are deliberate scope decisions, not defects:
 
 Not part of this project — see `docs/future-work/`:
 
-Payment handling and commission · messaging and notifications · audio demos ·
+Payment handling and commission · messaging · push and email notifications ·
+audio demos ·
 identity verification · public deployment with monitoring and a persistent rate
 limiter · legal review for the Data Privacy Act · native mobile apps.
 

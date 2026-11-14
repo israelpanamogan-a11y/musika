@@ -44,6 +44,12 @@ printed in the API terminal window (email delivery is not configured). The
 link opens **/reset-password**, where you set a new password. Resetting a
 password also signs out all other devices.
 
+**The bell** — click the bell in the top bar to see what is waiting on you.
+The badge counts the things that still need an answer: an invite to reply to,
+an application waiting on a decision, a gig waiting for a musician. The panel
+below it lists your recent activity as well — an invite, an application or a
+gig, with how long ago it happened. Click any line to go straight to it.
+
 ---
 
 ## 3. Musician guide
@@ -111,6 +117,17 @@ Your application appears as **pending** under *My applications*.
 *Withdraw* is available while an application is still pending.
 
 ### 3.5 Respond to an invite
+
+*Invites* (top bar) lists the invites sent to you.
+
+- **The filter pills** narrow the list: **Waiting**, **Accepted** or
+  **Declined**, each showing how many.
+- **Each invite** shows who sent it, their message, and its status. An invite
+  that is still waiting is outlined in the accent colour.
+- **Accept** and **Decline** are on the invite until you answer. After that
+  the decision is final, so the invite only shows its status.
+
+A recruiter sees the same screen with the invites they sent.
 
 *Invites* lists invites sent to you. **Accept** or **Decline**. Only one
 invite per recruiter can be pending at a time.

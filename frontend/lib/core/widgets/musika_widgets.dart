@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/dio_client.dart';
 import '../theme/musika_theme.dart';
+import '../utils/format.dart';
 
 /// A user's photo, or their initials when they have not uploaded one.
 ///
@@ -35,10 +36,7 @@ class UserAvatar extends StatelessWidget {
   String get _initials {
     final override = initials;
     if (override != null && override.isNotEmpty) return override;
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts.last.characters.first).toUpperCase();
+    return initialsOf(name);
   }
 
   @override

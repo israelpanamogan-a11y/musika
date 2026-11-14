@@ -25,11 +25,13 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend dashboard tests | `flutter test test/dashboard_test.dart` | **9 passed**, 0 failed |
 | Frontend applications tests | `flutter test test/applications_test.dart` | **8 passed**, 0 failed |
 | Frontend profile tests | `flutter test test/profile_test.dart` | **8 passed**, 0 failed |
+| Frontend invites tests | `flutter test test/invites_test.dart` | **7 passed**, 0 failed |
+| Frontend notification tests | `flutter test test/notifications_test.dart` | **7 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 284** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 24), plus 25 manual cases.
+**Total automated checks: 298** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 7 + 7 + 24), plus 25 manual cases.
 
 ---
 
@@ -136,9 +138,9 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 117 passed (8 widget + 45 responsive + 23 access-control + 16
-photo-upload + 9 dashboard + 8 applications + 8 profile). `flutter analyze` — no
-issues found.
+`flutter test` — 131 passed (8 widget + 45 responsive + 23 access-control + 16
+photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 7
+notifications). `flutter analyze` — no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -227,6 +229,31 @@ labels sitting above the fields, the live preview, and what gets saved.
 | `saving sends the rate as a plain number` | The grouped "3,000" is sent to the API as "3000" |
 | `offers the photo controls and the availability switch` | The upload button, the hint and the switch |
 | `turning the switch off marks the musician unavailable` | The switch changes the preview and what is saved |
+
+### Invites and notification tests — 14 passed
+
+`frontend/test/invites_test.dart` covers the Invites screen: the heading, the
+filter pills and their counts, the invite card, the accept and decline
+buttons, and what a recruiter sees instead.
+
+`frontend/test/notifications_test.dart` covers the notification centre: the
+list built from the dashboard, the relative times, and the bell opening the
+panel.
+
+| Test | What it covers |
+| --- | --- |
+| `has the heading and the intro line` | The eyebrow, the title and the subtitle |
+| `shows a filter pill for each status with its count` | Waiting / Accepted / Declined, each with its count |
+| `shows only the invites that are waiting` | The default filter shows the unanswered invites |
+| `shows initials from the first two words` | "Star Label PH" reads "SL" |
+| `a waiting invite can be accepted or declined` | The accept button posts to `/invites/{id}/accept` |
+| `filtering by accepted shows the accepted invite` | The filter narrows the list |
+| `a recruiter sees the invites they sent` | The different wording, and no accept button |
+| `buildNotifications` (3) | Recent activity becomes notifications, with the right wording per status and the right link |
+| `timeAgo` | "just now", "5m ago", "3h ago", "2d ago" |
+| `shows a badge with how many things are waiting` | The badge counts the things needing an answer |
+| `clicking it opens the notification panel` | The bell opens the panel and the list is in it |
+| `the panel says when there is nothing` | The empty message |
 
 ### Responsive tests — 45 passed
 

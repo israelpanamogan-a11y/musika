@@ -60,7 +60,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
 
   @override
   Widget build(BuildContext context) => pagePadding(
-        maxWidth: 1060,
+        maxWidth: 820,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -251,7 +251,7 @@ class _ApplicationCard extends StatelessWidget {
     final avatar = UserAvatar(
       name: title,
       radius: 22,
-      initials: titleInitials(title),
+      initials: initialsOf(title),
     );
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

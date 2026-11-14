@@ -106,7 +106,7 @@ async def get_dashboard(
 
         recent_apps = (
             await db.execute(
-                select(Application.id, Application.status, Gig.title)
+                select(Application.id, Application.status, Gig.title, Application.created_at)
                 .join(Gig, Gig.id == Application.gig_id)
                 .where(Application.musician_id == uid)
                 .order_by(Application.created_at.desc())
@@ -115,7 +115,7 @@ async def get_dashboard(
         ).all()
         recent_invites = (
             await db.execute(
-                select(Invite.id, Invite.status, User.name)
+                select(Invite.id, Invite.status, User.name, Invite.created_at)
                 .join(User, User.id == Invite.recruiter_id)
                 .where(Invite.musician_id == uid)
                 .order_by(Invite.created_at.desc())
@@ -123,9 +123,11 @@ async def get_dashboard(
             )
         ).all()
         recent = [
-            {"type": "application", "id": str(aid), "status": s, "title": t} for aid, s, t in recent_apps
+            {"type": "application", "id": str(aid), "status": s, "title": t, "created_at": c}
+            for aid, s, t, c in recent_apps
         ] + [
-            {"type": "invite", "id": str(iid), "status": s, "title": n} for iid, s, n in recent_invites
+            {"type": "invite", "id": str(iid), "status": s, "title": t, "created_at": c}
+            for iid, s, t, c in recent_invites
         ]
         # The recruiter who is waiting on the musician's answer.
         pending_invite = (
@@ -173,14 +175,15 @@ async def get_dashboard(
         ).scalar_one()
         recent_gigs = (
             await db.execute(
-                select(Gig.id, Gig.title, Gig.status)
+                select(Gig.id, Gig.title, Gig.status, Gig.created_at)
                 .where(Gig.client_id == uid)
                 .order_by(Gig.created_at.desc())
                 .limit(5)
             )
         ).all()
         recent = [
-            {"type": "gig", "id": str(gid), "status": s, "title": t} for gid, t, s in recent_gigs
+            {"type": "gig", "id": str(gid), "status": s, "title": t, "created_at": c}
+            for gid, t, s, c in recent_gigs
         ]
         # The musician waiting on the venue's decision, and which gig it is for.
         pending_applicant = (
@@ -230,7 +233,7 @@ async def get_dashboard(
         gig_status = {s: int(c) for s, c in gig_counts}
         recent_invites = (
             await db.execute(
-                select(Invite.id, Invite.status, User.name)
+                select(Invite.id, Invite.status, User.name, Invite.created_at)
                 .join(User, User.id == Invite.musician_id)
                 .where(Invite.recruiter_id == uid)
                 .order_by(Invite.created_at.desc())
@@ -238,7 +241,8 @@ async def get_dashboard(
             )
         ).all()
         recent = [
-            {"type": "invite", "id": str(iid), "status": s, "title": n} for iid, s, n in recent_invites
+            {"type": "invite", "id": str(iid), "status": s, "title": n, "created_at": c}
+            for iid, s, n, c in recent_invites
         ]
         # The musician who has not answered the invite yet.
         pending_musician = (

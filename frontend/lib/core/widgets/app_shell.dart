@@ -1,44 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../api/auth_state.dart';
-import '../api/dio_client.dart';
 import '../api/models.dart';
 import '../theme/musika_theme.dart';
 import 'musika_logo.dart';
 import 'musika_widgets.dart';
-
-/// Counts of things waiting on the signed-in user, for the header bell.
-class Attention {
-  final int pendingApplications;
-  final int waitingInvites;
-  final int applicantsWaiting;
-
-  const Attention({this.pendingApplications = 0, this.waitingInvites = 0, this.applicantsWaiting = 0});
-
-  int get total => pendingApplications + waitingInvites + applicantsWaiting;
-  bool get isEmpty => total == 0;
-}
-
-/// Watches the signed-in user's dashboard counts. Returns null until loaded.
-final attentionProvider = FutureProvider<Attention?>((ref) async {
-  final auth = ref.watch(authProvider).valueOrNull?.user;
-  if (auth == null) return null;
-  try {
-    final res = await ref.watch(dioProvider).get('/dashboard');
-    final d = res.data as Map<String, dynamic>;
-    int v(String k) => d[k] is int ? d[k] as int : int.tryParse(d[k]?.toString() ?? '0') ?? 0;
-    return Attention(
-      pendingApplications: v('applications_pending'),
-      waitingInvites: v('invites_waiting'),
-      applicantsWaiting: v('applicants_awaiting_decision'),
-    );
-  } on DioException {
-    return null;
-  }
-});
+import '../../features/notifications/notifications.dart';
 
 /// Site chrome: sticky header + footer. Links change with the signed-in role.
 class AppShell extends ConsumerWidget {
@@ -171,57 +140,98 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-/// The bell in the header. Shows how many things are waiting on the user.
+/// The bell in the header. Shows how many things are waiting on the user, and
+/// opens the notification panel when clicked.
 class _AttentionBell extends ConsumerWidget {
   const _AttentionBell();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Consumer(builder: (context, ref, _) {
-      final a = ref.watch(attentionProvider).valueOrNull;
-      final count = a?.total ?? 0;
+    final a = ref.watch(attentionProvider);
+    final count = a?.total ?? 0;
+    final items = ref.watch(notificationsProvider);
 
-      return Tooltip(
-        message: count == 0 ? 'Nothing waiting on you' : '$count item${count == 1 ? '' : 's'} waiting on you',
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: MusikaColors.border),
-                color: MusikaColors.panel,
-              ),
-              child: const Icon(Icons.notifications_none, size: 17, color: MusikaColors.muted),
-            ),
-            if (count > 0)
-              Positioned(
-                right: -2,
-                top: -2,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: MusikaColors.accent,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: MusikaColors.bg, width: 1.5),
-                  ),
-                  child: Text(
-                    count > 9 ? '9+' : '$count',
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      color: MusikaColors.accentInk,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+    return MenuAnchor(
+      alignmentOffset: const Offset(-230, 14),
+      style: const MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(MusikaColors.panel),
+        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
+        elevation: WidgetStatePropertyAll(0),
+        padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            side: BorderSide(color: MusikaColors.border),
+          ),
         ),
-      );
-    });
+      ),
+      menuChildren: [
+        NotificationPanel(
+          items: items,
+          waiting: count,
+          emptyMessage: count == 0
+              ? 'Nothing is waiting on you right now.'
+              : 'Nothing new right now.',
+          onOpen: (n) => context.go(n.route),
+        ),
+      ],
+      builder: (context, controller, child) {
+        return Tooltip(
+          message: count == 0
+              ? 'Nothing waiting on you'
+              : '$count item${count == 1 ? '' : 's'} waiting on you',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () {
+                // Refresh when the panel is opened, so it is never stale.
+                if (!controller.isOpen) {
+                  ref.invalidate(dashboardProvider);
+                }
+                controller.isOpen ? controller.close() : controller.open();
+              },
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: MusikaColors.border),
+                      color: MusikaColors.panel,
+                    ),
+                    child: const Icon(Icons.notifications_none, size: 17, color: MusikaColors.muted),
+                  ),
+                  if (count > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: MusikaColors.accent,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: MusikaColors.bg, width: 1.5),
+                        ),
+                        child: Text(
+                          count > 9 ? '9+' : '$count',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: MusikaColors.accentInk,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

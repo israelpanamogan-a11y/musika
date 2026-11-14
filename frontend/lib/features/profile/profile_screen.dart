@@ -173,7 +173,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final narrow = isPhone(context) || isTablet(context);
 
     return pagePadding(
-      maxWidth: 800,
+      maxWidth: 820,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
