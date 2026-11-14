@@ -24,11 +24,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend photo-upload tests | `flutter test test/photo_test.dart` | **16 passed**, 0 failed |
 | Frontend dashboard tests | `flutter test test/dashboard_test.dart` | **9 passed**, 0 failed |
 | Frontend applications tests | `flutter test test/applications_test.dart` | **8 passed**, 0 failed |
+| Frontend profile tests | `flutter test test/profile_test.dart` | **8 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 276** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 24), plus 25 manual cases.
+**Total automated checks: 284** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 24), plus 25 manual cases.
 
 ---
 
@@ -135,9 +136,9 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 109 passed (8 widget + 45 responsive + 23 access-control + 16
-photo-upload + 9 dashboard + 8 applications). `flutter analyze` — no issues
-found.
+`flutter test` — 117 passed (8 widget + 45 responsive + 23 access-control + 16
+photo-upload + 9 dashboard + 8 applications + 8 profile). `flutter analyze` — no
+issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -210,6 +211,22 @@ two actions.
 | `filtering by pending shows only the pending one` | The filter narrows the list |
 | `the all filter shows everything again` | The filter can be cleared |
 | `offers a way to find more gigs` | The "Browse gigs" button |
+
+### Profile tests — 8 passed
+
+`frontend/test/profile_test.dart` covers the profile screen: the heading, the
+labels sitting above the fields, the live preview, and what gets saved.
+
+| Test | What it covers |
+| --- | --- |
+| `has the heading and the intro line` | The eyebrow, the title and the subtitle |
+| `labels sit above the fields, with help text` | Every label, and the help under Genres and Demo link |
+| `the rate is grouped with thousands separators` | The rate shows as "3,000" |
+| `shows a preview of the musician card` | The preview card and the note under it |
+| `the preview follows what you type` | The preview updates as the fields change |
+| `saving sends the rate as a plain number` | The grouped "3,000" is sent to the API as "3000" |
+| `offers the photo controls and the availability switch` | The upload button, the hint and the switch |
+| `turning the switch off marks the musician unavailable` | The switch changes the preview and what is saved |
 
 ### Responsive tests — 45 passed
 

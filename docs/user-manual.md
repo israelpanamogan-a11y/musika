@@ -52,20 +52,25 @@ Demo account: **luna@musika.ph** / `password123`
 
 ### 3.1 Complete your profile
 
-*My profile* (top bar) → edit your name, location, genres (comma separated),
-bio, rate from (₱), demo link, and the *Available for gigs* switch → **Save
-profile**.
+*My profile* (top bar) → the form on the left, and a **preview** on the right
+showing the card venues will see.
+
+Fill in your name, location, genres (comma separated), bio, rate from (₱ / hr)
+and demo link, then flip **Available for gigs** and press **Save profile**.
+
+The preview updates as you type, so you can see whether your bio and genres
+read well before you save.
 
 Your profile is what venues see in the musician directory, so a photo-ready
 name, genres, rate and a demo link matter more than a long bio.
 
 ### 3.2 Add a photo
 
-At the top of *My profile* there is a round avatar.
+At the top of *My profile* there is a round avatar next to an **Upload
+photo** button.
 
-- No photo yet? The button says **Upload photo**. Click it, choose an image
-  from your computer, and it uploads straight away. The button then says
-  **Change photo**.
+- No photo yet? Click **Upload photo**, choose an image from your computer,
+  and it uploads straight away. The button then says **Change photo**.
 - Already have one? **Remove** clears it and puts your initials back.
 - To see how it looks, open the musician directory — your photo is next to
   your name there and on your own profile page. It also replaces your
