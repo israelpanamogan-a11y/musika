@@ -21,6 +21,21 @@ The visual language lives in `frontend/lib/core/theme/musika_theme.dart` and
 
 Rule: **one accent colour.** If something is green, it is interactive.
 
+## The mark
+
+`frontend/lib/core/widgets/musika_logo.dart` paints the logo, so it stays
+crisp at any size and picks up the accent colour.
+
+- **The mark** is an "M" drawn as a waveform: one thick rounded stroke
+  (the two legs, and the diagonal between them) flanked by six level bars
+  that grow towards the letter. The two inside corners carry a dark green
+  gradient, which is what gives the mark its depth.
+- **The wordmark** is "musika" in Inter 700 with the dot in the accent
+  colour. `MusikaLogo(showWordmark: false)` gives the mark on its own.
+
+The mark is drawn in a fixed 890 × 395 space and scaled, so its proportions
+never change with the size it is used at.
+
 ## Typography
 
 Inter, bundled as a **variable font** (`frontend/assets/fonts/Inter-Regular.ttf`,
@@ -43,7 +58,7 @@ leading ~1.02.
 
 ```
 AppShell  (core/widgets/app_shell.dart)
-├── header          sticky, waveform logo + centre nav + Log in / Join Musika
+├── header          sticky, "M" mark + wordmark + centre nav + Log in / Join Musika
 ├── page content    scrolls
 └── SiteFooter      logo, 3 link columns, bottom bar (scrolls with content)
 ```

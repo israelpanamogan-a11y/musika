@@ -11,6 +11,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
 
@@ -118,7 +119,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        _FilterPill(
+                        FilterPill(
                           key: const Key('filter-all'),
                           label: 'All',
                           count: page.items.length,
@@ -126,7 +127,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                           onTap: () => setState(() => _filter = null),
                         ),
                         for (final status in const ['pending', 'accepted', 'rejected'])
-                          _FilterPill(
+                          FilterPill(
                             key: Key('filter-$status'),
                             label: _label(status),
                             count: counts[status] ?? 0,
@@ -173,66 +174,6 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
         'withdrawn' => 'Withdrawn',
         _ => status,
       };
-}
-
-/// A filter pill: the label, the count, and whether it is the active one.
-class _FilterPill extends StatelessWidget {
-  final String label;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _FilterPill({
-    super.key,
-    required this.label,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final border = selected ? MusikaColors.accent : MusikaColors.border;
-    final ink = selected ? MusikaColors.accent : MusikaColors.text;
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0x1400E5A0) : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                  color: ink,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(
-                '$count',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? MusikaColors.accent : MusikaColors.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// One application: the gig, what you wrote, its status, and the action

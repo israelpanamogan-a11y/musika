@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/api/models.dart';
 import '../../../core/theme/musika_theme.dart';
-import '../widgets/art_tile.dart';
+import '../../songs/song_card.dart';
 import 'talent_section.dart';
 
 /// "Fresh from the community" — song/track cards.
@@ -39,119 +38,26 @@ class SongsBand extends StatelessWidget {
                     crossAxisCount: columns,
                     mainAxisSpacing: 22,
                     crossAxisSpacing: 22,
-                    mainAxisExtent: 294,
+                    mainAxisExtent: 324,
                   ),
-                  itemBuilder: (_, i) => _SongCard(artist: artists[i], index: i),
+                  itemBuilder: (_, i) => SongCard(
+                    artist: artists[i],
+                    index: i,
+                    showDuration: true,
+                    artworkHeight: 208,
+                  ),
                 );
               },
             ),
           ),
           const SizedBox(height: 30),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-              decoration: BoxDecoration(
-                color: MusikaColors.panel,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: MusikaColors.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(color: MusikaColors.accentSoft, shape: BoxShape.circle),
-                    child: const Icon(Icons.graphic_eq, size: 15, color: MusikaColors.accent),
-                  ),
-                  const SizedBox(width: 13),
-                  const Expanded(
-                    child: Text(
-                      'Made something worth hearing? Share your original music with a community that gets it.',
-                      style: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: MusikaColors.muted),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: () => context.go('/signup'),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Publish a song', style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: MusikaColors.accent, fontWeight: FontWeight.w600)),
-                          SizedBox(width: 6),
-                          ArrowOut(size: 13),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 28),
+            child: ShareSoundBand(),
           ),
           const SizedBox(height: 64),
         ],
       );
-}
-
-class _SongCard extends StatelessWidget {
-  final Musician artist;
-  final int index;
-  const _SongCard({required this.artist, required this.index});
-
-  static const _genres = ['INDIE / FOLK', 'POP', 'ELECTRONIC', 'PUNK / SOUL'];
-  static const _durations = ['3:42', '4:08', '5:16', '3:56'];
-  static const _titles = ['After the rain', 'Soft focus', 'Out of orbit', 'Sunday kind of love'];
-
-  @override
-  Widget build(BuildContext context) {
-    final genre = _genres[index % _genres.length];
-    final title = _titles[index % _titles.length];
-    final duration = _durations[index % _durations.length];
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => context.go('/musicians/${artist.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ArtTile(variant: index + 1, height: 208, width: double.infinity),
-                Positioned(right: 12, bottom: 12, child: CircleAction(icon: Icons.play_arrow_rounded, size: 34)),
-              ],
-            ),
-            const SizedBox(height: 13),
-            Row(
-              children: [
-                Text(
-                  genre,
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.9, color: MusikaColors.accent),
-                ),
-                const Spacer(),
-                Text(duration, style: const TextStyle(fontFamily: 'Inter', fontSize: 10.5, color: MusikaColors.muted2)),
-              ],
-            ),
-            const SizedBox(height: 7),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600, color: MusikaColors.text),
-            ),
-            Text(
-              artist.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.muted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The bright green call-to-action band.

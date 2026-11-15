@@ -27,11 +27,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend profile tests | `flutter test test/profile_test.dart` | **8 passed**, 0 failed |
 | Frontend invites tests | `flutter test test/invites_test.dart` | **7 passed**, 0 failed |
 | Frontend notification tests | `flutter test test/notifications_test.dart` | **7 passed**, 0 failed |
+| Frontend songs and logo tests | `flutter test test/songs_test.dart` | **7 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
 
-**Total automated checks: 298** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 7 + 7 + 24), plus 25 manual cases.
+**Total automated checks: 305** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 7 + 7 + 7 + 24), plus 25 manual cases.
 
 ---
 
@@ -138,9 +139,9 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 131 passed (8 widget + 45 responsive + 23 access-control + 16
+`flutter test` — 138 passed (8 widget + 45 responsive + 23 access-control + 16
 photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 7
-notifications). `flutter analyze` — no issues found.
+notifications + 7 songs). `flutter analyze` — no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -254,6 +255,21 @@ panel.
 | `shows a badge with how many things are waiting` | The badge counts the things needing an answer |
 | `clicking it opens the notification panel` | The bell opens the panel and the list is in it |
 | `the panel says when there is nothing` | The empty message |
+
+### Songs and logo tests — 7 passed
+
+`frontend/test/songs_test.dart` covers the "Discover music" page and the new
+logo mark.
+
+| Test | What it covers |
+| --- | --- |
+| `has the heading and the intro line` | The eyebrow, the title and the subtitle |
+| `shows a pill for each genre, with All active` | All / Indie-Folk / Pop / Electronic / Punk-Soul |
+| `lists every track with its artist` | The artist names and the track titles |
+| `a genre pill narrows the list` | Choosing "Electronic" shows only the artists whose genres match |
+| `the share band invites artists to publish` | The "Share your sound" band and its button |
+| `the mark is wider than it is tall` | The logo mark keeps its proportions |
+| `the wordmark can be turned off` | The mark renders on its own without the "musika." text |
 
 ### Responsive tests — 45 passed
 

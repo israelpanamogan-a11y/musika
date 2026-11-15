@@ -160,6 +160,20 @@ A client or a recruiter sees the same layout, with their own numbers and a
 *Dashboard* shows pending / accepted / rejected applications, upcoming booked
 gigs, waiting invites, and your average rating and review count.
 
+### 3.8 Discover music
+
+*Discover music* (top bar) is open to everyone — you do not need an account.
+
+- **The genre pills** narrow the list: **All**, **Indie / Folk**, **Pop**,
+  **Electronic** or **Punk / Soul**.
+- **Each card** shows the artwork, a play button, the genre, the track title
+  and the artist. Click a card to open that artist's profile.
+- **Publish a song** at the bottom takes you to sign up — publishing is open
+  to any musician on Musika.
+
+Audio hosting is a later phase, so the tracks currently use placeholder
+artwork and titles with the real artist names behind them.
+
 ---
 
 ## 4. Client (venue) guide
