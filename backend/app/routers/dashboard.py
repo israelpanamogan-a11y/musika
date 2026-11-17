@@ -231,6 +231,16 @@ async def get_dashboard(
             )
         ).all()
         gig_status = {s: int(c) for s, c in gig_counts}
+        # Recruiters can post gigs too, so they need the same "applicants
+        # awaiting a decision" number the venue dashboard shows.
+        awaiting = (
+            await db.execute(
+                select(func.count(Application.id))
+                .select_from(Application)
+                .join(Gig, Gig.id == Application.gig_id)
+                .where(Gig.client_id == uid, Application.status == "pending")
+            )
+        ).scalar_one()
         recent_invites = (
             await db.execute(
                 select(Invite.id, Invite.status, User.name, Invite.created_at)
@@ -267,6 +277,7 @@ async def get_dashboard(
             gigs_completed=gig_status.get("completed", 0),
             gigs_cancelled=gig_status.get("cancelled", 0),
             gigs_total=sum(gig_status.values()),
+            applicants_awaiting_decision=int(awaiting or 0),
             recent_activity=recent,
             profile=await _own_profile(db, current_user),
             reply_needed_count=status_counts.get("sent", 0),

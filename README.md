@@ -58,8 +58,10 @@ both sides leave a review. Recruiters can also invite musicians directly.
 | **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses, post gigs too |
 
 Every one of those functions is exercised end to end by
-`backend/scripts/role_matrix.py` (47 steps) and covered by the widget tests in
-`frontend/test/role_functions_test.dart`.
+`backend/scripts/role_matrix.py` (47 steps), covered by the widget tests in
+`frontend/test/role_functions_test.dart`, and checked for click-through
+reachability by `frontend/test/ui_gaps_test.dart` (including the narrow-screen
+menu, where a link that exists on desktop was missing).
 
 ### There is deliberately no admin role
 
@@ -228,7 +230,7 @@ Sign-up also works: **Sign up** picks musician/client/recruiter and logs you in.
 cd backend
 .venv\Scripts\activate
 pytest -q
-# Expected: 81 passed
+# Expected: 82 passed
 ```
 
 > The test suite always runs against the dedicated **`musika_test`** database —
@@ -248,7 +250,7 @@ python scripts/feature_audit.py
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 152 passed
+# Expected: No issues found; 166 passed
 
 # Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
 flutter test tool/render_preview.dart --update-goldens

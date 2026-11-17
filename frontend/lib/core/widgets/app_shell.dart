@@ -267,6 +267,7 @@ class _UserMenu extends ConsumerWidget {
           if (user.role == 'musician') const PopupMenuItem(value: '/applications/mine', child: Text('My applications')),
           if (user.role == 'musician') const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
           if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
+          if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/mine', child: Text('My gigs')),
           if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/new', child: Text('Post gig')),
           const PopupMenuDivider(),
         ],
@@ -303,11 +304,24 @@ class _UserMenu extends ConsumerWidget {
 }
 
 /// Dark footer with the wordmark, link columns, and a bottom bar.
-class SiteFooter extends StatelessWidget {
+class SiteFooter extends ConsumerWidget {
   const SiteFooter({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // A musician has no gigs to post; the router would bounce them off
+    // /gigs/new, so offer their own applications instead.
+    final role = ref.watch(authProvider).valueOrNull?.user?.role;
+    final explore = <(String, String)>[
+      ('Hire musicians', '/musicians'),
+      ('Find gigs', '/gigs'),
+      ('Discover music', '/songs'),
+      if (role == 'musician')
+        ('My applications', '/applications/mine')
+      else
+        ('Post a gig', '/gigs/new'),
+    ];
+
     Widget col(String title, List<(String, String)> links) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -386,7 +400,7 @@ class SiteFooter extends StatelessWidget {
                     final columns = Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: col('Explore', [('Hire musicians', '/musicians'), ('Find gigs', '/gigs'), ('Discover music', '/songs'), ('Post a gig', '/gigs/new')])),
+                        Expanded(child: col('Explore', explore)),
                         const SizedBox(width: 24),
                         Expanded(child: col('For musicians', [('Create your profile', '/signup'), ('Publish a song', '/songs'), ('Artist resources', '/musicians'), ('Community guidelines', '/')])),
                         const SizedBox(width: 24),

@@ -127,11 +127,12 @@ void main() {
     expect(find.byKey(const Key('filter-pending')), findsOneWidget);
     expect(find.byKey(const Key('filter-accepted')), findsOneWidget);
     expect(find.byKey(const Key('filter-rejected')), findsOneWidget);
-    // All 3, Pending 1, Accepted 2, Rejected 0
+    expect(find.byKey(const Key('filter-completed')), findsOneWidget);
+    // All 3, Pending 1, Accepted 2, Rejected 0, Completed 0
     expect(find.text('3'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('0'), findsOneWidget);
+    expect(find.text('0'), findsNWidgets(2));
   });
 
   testWidgets('lists every application with its message and status',

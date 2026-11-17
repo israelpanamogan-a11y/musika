@@ -31,7 +31,10 @@ bool _requiresAuth(String loc) =>
     loc.startsWith('/invites/mine') ||
     loc.startsWith('/gigs/mine') ||
     loc.startsWith('/gigs/new') ||
-    loc.contains('/edit');
+    loc.contains('/edit') ||
+    // Only the venue and the booked musician may post a review; the server
+    // checks that, but the form itself should not be open to anonymous users.
+    loc.contains('/review');
 
 bool _requiresMusician(String loc) => loc.startsWith('/profile/me') || loc.startsWith('/applications/mine');
 

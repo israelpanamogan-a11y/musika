@@ -88,7 +88,9 @@ an image, or it is too big, the screen says so and keeps your current photo.
 ### 3.3 Find and apply to a gig
 
 1. Click **Find gigs** (or *Gigs* in the top bar).
-2. Filter by search text, genre, location, status, and sort order.
+2. Filter by search text, genre, location and sort order. **All open gigs**
+   is a shortcut that really filters the board to gigs still accepting
+   applications; click **All gigs** to show the full board again.
 3. Click a gig to open it. You see the venue, date, location, budget and
    description.
 4. Click **Apply now**, write a short message (why you, when you are
@@ -101,13 +103,16 @@ Your application appears as **pending** under *My applications*.
 *My applications* lists every gig you applied for.
 
 - **The filter pills** at the top narrow the list: **All**, **Pending**,
-  **Accepted** or **Rejected**. Each shows how many are in that state.
+  **Accepted**, **Rejected** or **Completed**. Each shows how many are in that
+  state. A gig you were booked on moves to **Completed** once the venue marks
+  it done.
 - **Each row** shows the gig, the message you wrote with your application,
   and its current status.
 - **Withdraw** appears while an application is still pending. If you withdraw
   and change your mind, you can apply again — the same application is
   re-opened with your new message rather than a second one being created.
-- After the venue has decided, the row offers **View gig** instead.
+- After the venue has decided, the row offers **View gig**. Once the gig is
+  completed it also offers **Review**, which opens the review form directly.
 
 | Status | Meaning |
 | --- | --- |
@@ -156,8 +161,11 @@ client's rating of you.
 - **Recent activity** — your latest applications, invites and gigs, each with
   its status. **View all** opens the full list.
 
-A client or a recruiter sees the same layout, with their own numbers and a
-**Post a gig** or **Find musicians** button in place of **Edit profile**.
+A client sees **Post a gig** in place of **Edit profile**. A recruiter sees
+both **Post a gig** and **Find musicians**, because they can do both. The
+recruiter's numbers include **Applicants awaiting decision** for the gigs they
+posted as well as their invite counts. "Needs your reply" also works on a
+narrow screen: **My gigs** is in the account menu when the header collapses.
 
 *Dashboard* shows pending / accepted / rejected applications, upcoming booked
 gigs, waiting invites, and your average rating and review count.

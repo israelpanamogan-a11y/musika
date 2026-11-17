@@ -41,7 +41,7 @@ class _Store extends TokenStorage {
 
 /// Route -> who is allowed to open it.
 const _musicianOnly = {'/profile/me', '/applications/mine'};
-const _posterOnly = {'/gigs/new'};
+const _posterOnly = {'/gigs/new', '/gigs/mine'};
 const _musicianOrRecruiter = {'/invites/mine'};
 const _protected = {
   '/dashboard',
@@ -49,6 +49,10 @@ const _protected = {
   '/applications/mine',
   '/invites/mine',
   '/gigs/new',
+  '/gigs/mine',
+  // Both the venue and the booked musician may review, but nobody who is
+  // signed out may open the form.
+  '/gigs/g1/review',
 };
 
 bool allowed(String role, String route) {

@@ -427,6 +427,7 @@ class _ProfileCard extends StatelessWidget {
                             switch (role) {
                               'musician' => '/profile/me',
                               'client' => '/gigs/new',
+                              'recruiter' => '/gigs/new',
                               _ => '/musicians',
                             },
                           ),
@@ -434,10 +435,16 @@ class _ProfileCard extends StatelessWidget {
                     switch (role) {
                       'musician' => 'Edit profile',
                       'client' => 'Post a gig',
+                      'recruiter' => 'Post a gig',
                       _ => 'Find musicians',
                     },
                   ),
                 ),
+                if (role == 'recruiter')
+                  TextButton(
+                    onPressed: busy ? null : () => context.go('/musicians'),
+                    child: const Text('Find musicians'),
+                  ),
                 if (p?.photoUrl != null)
                   TextButton(
                     onPressed: busy ? null : onRemovePhoto,
@@ -481,7 +488,7 @@ class _NeedsReplyCard extends StatelessWidget {
               ? 'Somebody applied for one of your gigs. Review the applicants and pick one.'
               : '$from applied for ${context_ ?? 'one of your gigs'}. Review the applicants and pick one.',
           'View applicants',
-          '/gigs',
+          '/gigs/mine',
         ),
       _ => (
           count == 1 ? '1 invite has no reply' : '$count invites have no reply',
@@ -544,7 +551,7 @@ class _NeedsReplyCard extends StatelessWidget {
   }
 }
 
-/// The six numbers, in a three-column grid.
+/// The role's numbers, in a three-column grid.
 class _StatGrid extends StatelessWidget {
   final String role;
   final Dashboard dashboard;
@@ -575,6 +582,8 @@ class _StatGrid extends StatelessWidget {
           _Stat('Accepted', '${dashboard.get("invites_accepted") ?? 0}', Icons.check_circle_outline),
           _Stat('Declined', '${dashboard.get("invites_declined") ?? 0}', Icons.cancel_outlined),
           _Stat('Awaiting a reply', '${dashboard.get("invites_pending") ?? 0}', Icons.hourglass_empty),
+          // A recruiter can post gigs too, so applicants to those gigs matter.
+          _Stat('Applicants awaiting decision', '${dashboard.get("applicants_awaiting_decision") ?? 0}', Icons.people_outline),
           _Stat('My open gigs', '${dashboard.get("gigs_open") ?? 0}', Icons.mic_outlined),
           _Stat('Total gigs', '${dashboard.get("gigs_total") ?? 0}', Icons.library_music_outlined),
         ],

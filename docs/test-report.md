@@ -14,14 +14,14 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend unit + integration | `pytest -q` | **81 passed**, 0 failed |
+| Backend unit + integration | `pytest -q` | **82 passed**, 0 failed |
 | Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
 | Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
 | Feature audit (every endpoint the UI uses) | `python scripts/feature_audit.py` | **37 / 37 passed** |
 | Role matrix (every function each role has) | `python scripts/role_matrix.py` | **47 / 47 passed** |
 | Frontend widget tests | `flutter test test/widget_test.dart` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
-| Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
+| Frontend access-control tests | `flutter test test/access_test.dart` | **31 passed**, 0 failed |
 | Frontend photo-upload tests | `flutter test test/photo_test.dart` | **16 passed**, 0 failed |
 | Frontend dashboard tests | `flutter test test/dashboard_test.dart` | **9 passed**, 0 failed |
 | Frontend applications tests | `flutter test test/applications_test.dart` | **8 passed**, 0 failed |
@@ -30,11 +30,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend notification tests | `flutter test test/notifications_test.dart` | **7 passed**, 0 failed |
 | Frontend songs and logo tests | `flutter test test/songs_test.dart` | **7 passed**, 0 failed |
 | Frontend role-function tests | `flutter test test/role_functions_test.dart` | **14 passed**, 0 failed |
+| Frontend reachability tests | `flutter test test/ui_gaps_test.dart` | **6 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
-| Manual test cases | see `docs/manual-test-cases.md` | **28 / 28 passed** |
+| Manual test cases | see `docs/manual-test-cases.md` | **32 / 32 passed** |
 
-**Total automated checks: 371** (81 + 21 + 9 + 37 + 47 + 152 + 24), plus 28 manual cases.
+**Total automated checks: 386** (82 + 21 + 9 + 37 + 47 + 166 + 24), plus 32 manual cases.
 
 ---
 
@@ -52,7 +53,7 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | `test_musicians.py` | 6 | Directory listing and filters, detail, 404, musician-only profile endpoint, profile update permissions |
 | `test_invites.py` | 3 | Invite creation, duplicate pending invite, self-invite, non-musician target, accept and decline, only the invited musician may respond |
 | `test_reviews.py` | 2 | Reviews from both sides after completion, rating recalculated, review before completion blocked, unrelated user blocked, duplicate review blocked, rating range enforced |
-| `test_dashboard.py` | 3 | Role-specific dashboard counts for musician, client and recruiter, unauthenticated access blocked |
+| `test_dashboard.py` | 4 | Role-specific dashboard counts for musician, client and recruiter (including applicants on a recruiter's own gig), unauthenticated access blocked |
 | `test_permissions.py` | 2 | Non-owner cannot reject an application; wrong musician cannot decline an invite |
 | `test_rate_limits.py` | 4 | Write limits trip on post-gig and apply, the limit is per user rather than per IP, error envelope shape |
 | `test_database_url.py` | 9 | Managed-Postgres URLs (`?sslmode=require`, `?channel_binding=…`) are translated for asyncpg, and local URLs are left untouched |
@@ -142,10 +143,10 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 152 passed (8 widget + 45 responsive + 23 access-control + 16
+`flutter test` — 166 passed (8 widget + 45 responsive + 31 access-control + 16
 photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 7
-notifications + 7 songs + 14 role functions). `flutter analyze` — no issues
-found.
+notifications + 7 songs + 14 role functions + 6 reachability). `flutter
+analyze` — no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -309,6 +310,25 @@ actually offers the actions the table promises.
 | `is offered to the venue and the musician` | The review button for the two participants |
 | `is not offered to a stranger` | The review button is hidden from anyone else |
 | `says so once you have reviewed` | The review button becomes a confirmation |
+
+### Frontend reachability tests — 6 passed
+
+`frontend/test/ui_gaps_test.dart` checks that a function in the role table is
+not just present in the API but reachable by clicking. These are regressions
+for gaps found in a role-by-role UI audit.
+
+| Test | Gap it closes |
+| --- | --- |
+| `the narrow account menu still offers My gigs` | "My gigs" was missing from the compact header below 900 px, so clients and recruiters could not manage their gigs on a tablet or phone |
+| `a musician footer does not offer the forbidden Post a gig link` | The footer offered a link the router would only bounce a musician away from |
+| `a recruiter dashboard shows applicants and both actions` | Recruiters who post gigs had no applicant count and were offered "Find musicians" instead of "Post a gig" |
+| `a completed application offers a direct Review action` | Musicians had to guess that "View gig" led to the review form; a Completed filter and Review button now lead straight there |
+| `All open gigs really filters on the server` | The button claimed to filter but only cleared the other filters; it now sends `status=open` |
+| `View applicants on the dashboard opens My gigs` | The dashboard card sent the client to the public board instead of their own gigs |
+
+The route guard tests in `access_test.dart` also cover `/gigs/mine` and
+`/gigs/:id/review`: the review form now requires a signed-in user, while both
+clients/recruiters and musicians are allowed in.
 
 ### Responsive tests — 45 passed
 

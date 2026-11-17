@@ -98,18 +98,24 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                   );
                 }
 
+                // A finished gig is a different stage from an accepted
+                // application: group it under "Completed" so the musician
+                // can find the gigs they can now review.
+                String bucket(GigApplication a) =>
+                    a.gigStatus == 'completed' ? 'completed' : a.status;
                 final counts = <String, int>{
                   'pending': 0,
                   'accepted': 0,
                   'rejected': 0,
+                  'completed': 0,
                   'withdrawn': 0,
                 };
                 for (final a in page.items) {
-                  counts[a.status] = (counts[a.status] ?? 0) + 1;
+                  counts[bucket(a)] = (counts[bucket(a)] ?? 0) + 1;
                 }
                 final visible = _filter == null
                     ? page.items
-                    : page.items.where((a) => a.status == _filter).toList();
+                    : page.items.where((a) => bucket(a) == _filter).toList();
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +132,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                           selected: _filter == null,
                           onTap: () => setState(() => _filter = null),
                         ),
-                        for (final status in const ['pending', 'accepted', 'rejected'])
+                        for (final status in const ['pending', 'accepted', 'rejected', 'completed'])
                           FilterPill(
                             key: Key('filter-$status'),
                             label: _label(status),
@@ -171,6 +177,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
         'pending' => 'Pending',
         'accepted' => 'Accepted',
         'rejected' => 'Rejected',
+        'completed' => 'Completed',
         'withdrawn' => 'Withdrawn',
         _ => status,
       };
@@ -229,9 +236,25 @@ class _ApplicationCard extends StatelessWidget {
             onPressed: onWithdraw,
             child: const Text('Withdraw'),
           )
-        : OutlinedButton(
-            onPressed: () => context.go('/gigs/${a.gigId}'),
-            child: const Text('View gig'),
+        : Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              // A finished gig is the one moment the musician can review the
+              // client. Offer it here instead of making them hunt through
+              // the gig detail page.
+              if (a.gigStatus == 'completed')
+                ElevatedButton(
+                  key: Key('review-${a.id}'),
+                  onPressed: () => context.go('/gigs/${a.gigId}/review'),
+                  child: const Text('Review'),
+                ),
+              OutlinedButton(
+                onPressed: () => context.go('/gigs/${a.gigId}'),
+                child: const Text('View gig'),
+              ),
+            ],
           );
 
     return Card(
@@ -255,12 +278,11 @@ class _ApplicationCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      chip,
-                      const SizedBox(width: 12),
-                      action,
-                    ],
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [chip, action],
                   ),
                 ],
               );

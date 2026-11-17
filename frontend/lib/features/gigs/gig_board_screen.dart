@@ -20,6 +20,7 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
   final _q = TextEditingController();
   final _location = TextEditingController();
   String _genre = '';
+  bool _openOnly = false;
   String _sort = 'date';
   int _offset = 0;
   static const _limit = 12;
@@ -57,6 +58,7 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
     if (_q.text.trim().isNotEmpty) params['q'] = _q.text.trim();
     if (_genre.isNotEmpty) params['genre'] = _genre;
     if (_location.text.trim().isNotEmpty) params['location'] = _location.text.trim();
+    if (_openOnly) params['status'] = 'open';
     setState(() {
       _future = dio.get('/gigs', queryParameters: params).then(
             (r) => pageFrom(r.data as Map<String, dynamic>, Gig.fromJson),
@@ -67,17 +69,29 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
   void _clearFilters() {
     _q.clear();
     _location.clear();
-    setState(() => _genre = '');
+    setState(() {
+      _genre = '';
+      _openOnly = false;
+    });
     _offset = 0;
     _reload();
   }
 
-  /// "All open gigs" — clears the filters and shows only gigs that can still
-  /// be applied to.
+  /// Toggle between the full board and only gigs that can still be applied
+  /// to. The filter is sent to the server, not applied to the current page.
   void _showOpenOnly() {
-    _clearFilters();
+    _q.clear();
+    _location.clear();
+    _genre = '';
+    _offset = 0;
+    setState(() => _openOnly = !_openOnly);
+    _reload();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Showing gigs that are still open.')),
+      SnackBar(
+        content: Text(_openOnly
+            ? 'Showing gigs that are still open.'
+            : 'Showing all gigs.'),
+      ),
     );
   }
 
@@ -128,7 +142,7 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                   textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
-                child: const Text('All open gigs'),
+                child: Text(_openOnly ? 'All gigs' : 'All open gigs'),
               ),
             ],
           ),

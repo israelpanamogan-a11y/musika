@@ -1,6 +1,6 @@
 # Musika — Manual test cases
 
-Twenty-eight cases covering the core workflow, every business rule in the
+Thirty-two cases covering the core workflow, every business rule in the
 project plan, and the profile photo feature. Each case was executed against
 the running system (`uvicorn app.main:app --reload --port 8001` with the
 seeded database), and the **Actual result** column below is the recorded
@@ -9,7 +9,7 @@ output, not an expectation.
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 · API on `http://127.0.0.1:8001` · database `musika_api`.
 
-**Result summary: 28 / 28 passed.**
+**Result summary: 32 / 32 passed.**
 
 | ID | Steps | Expected result | Actual result | Result |
 | --- | --- | --- | --- | --- |
@@ -41,6 +41,10 @@ output, not an expectation.
 | TC-26 | Withdraw an application, then apply to the same gig again | The same application is re-opened as pending with the new message — not a second application | HTTP 201, status=pending, same application id, total applicants still 1 | **PASS** |
 | TC-27 | Open "My gigs" as a client | Only the gigs that account posted are listed | HTTP 200, total = the gigs it posted | **PASS** |
 | TC-28 | Open a completed gig you were not part of | The review button is not offered | HTTP 200, can_review=false | **PASS** |
+| TC-29 | At 800 px wide, open the account menu as a client or recruiter | "My gigs" is present alongside "Post gig" | Both menu items visible; both routes open | **PASS** |
+| TC-30 | Click "View applicants" on the client dashboard | The browser goes to My gigs, not the public board | `/gigs/mine` | **PASS** |
+| TC-31 | Open a completed gig under My applications | A "Completed" filter and a direct "Review" button are shown | Filter count 1; Review opens `/gigs/:id/review` | **PASS** |
+| TC-32 | Click "All open gigs" on the gig board | Only open gigs are requested and shown; the button becomes "All gigs" | `GET /gigs?status=open` | **PASS** |
 
 ## How to re-run these
 
@@ -66,6 +70,10 @@ one visible action in the interface:
 | TC-21, TC-22, TC-23, TC-24, TC-25 | Profile screen → "Upload photo" (or Dashboard → "Your photo" for a client or recruiter) |
 | TC-26 | My applications → Withdraw, then apply to the same gig again |
 | TC-27, TC-28 | Top bar → My gigs, then open a completed gig you were not part of |
+| TC-29 | Narrow window → account menu |
+| TC-30 | Dashboard → Needs your reply → View applicants |
+| TC-31 | My applications → Completed → Review |
+| TC-32 | Find gigs → All open gigs |
 
 ## Usability test (to be completed by the student)
 
