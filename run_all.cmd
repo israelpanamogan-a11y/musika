@@ -52,9 +52,27 @@ powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 3000 -State 
 if errorlevel 1 (
   echo   [3/3] Web already running on 3000 - reusing it.
 ) else (
-  echo   [3/3] Starting the web app on 3000 ...
-  start "Musika Web" cmd /k "cd /d "%~dp0frontend" && flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1"
+  if exist "frontend\build\web\index.html" (
+    rem A build is already there: serve it. Instant, and works with no internet.
+    echo   [3/3] Starting the web app on 3000 ^(prebuilt^) ...
+    start "Musika Web" cmd /k "cd /d "%~dp0" && call run_frontend_offline.cmd"
+  ) else (
+    rem Nothing built yet: the Flutter dev server has to compile once.
+    echo   [3/3] Starting the web app on 3000 ^(first build - needs internet^) ...
+    start "Musika Web" cmd /k "cd /d "%~dp0frontend" && flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1"
+  )
 )
+
+rem Open the app as soon as the web server answers.
+set WEBREADY=0
+for /l %%i in (1,1,25) do (
+  if !WEBREADY! EQU 0 (
+    powershell -NoProfile -Command "try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:3000/).StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }"
+    if !ERRORLEVEL! EQU 0 set WEBREADY=1
+    if !WEBREADY! EQU 0 timeout /t 1 >nul
+  )
+)
+start "" http://127.0.0.1:3000
 
 echo.
 echo   ---------------------------------------------

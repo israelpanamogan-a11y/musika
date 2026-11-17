@@ -104,8 +104,10 @@ Your application appears as **pending** under *My applications*.
   **Accepted** or **Rejected**. Each shows how many are in that state.
 - **Each row** shows the gig, the message you wrote with your application,
   and its current status.
-- **Withdraw** appears while an application is still pending — after that the
-  venue's decision is final, so the row offers **View gig** instead.
+- **Withdraw** appears while an application is still pending. If you withdraw
+  and change your mind, you can apply again — the same application is
+  re-opened with your new message rather than a second one being created.
+- After the venue has decided, the row offers **View gig** instead.
 
 | Status | Meaning |
 | --- | --- |
@@ -197,6 +199,19 @@ Demo account: **sunset@bar.ph** / `password123`
 
 ### 4.2 Manage your gigs
 
+**My gigs** (top bar) lists every gig you posted — the client's gigs and the
+recruiter's too.
+
+- **The filter pills** narrow the list: **All**, **Open**, **Booked** or
+  **Completed**, each showing how many.
+- **Each gig** shows the title, the genre and date, how many musicians have
+  applied, and the budget.
+- **Manage gig** opens it, where you can **View applicants** (and accept or
+  reject them), **Mark completed**, **Cancel gig** and **Edit**.
+- **Edit** only works while the gig is still open.
+
+### 4.3 Manage a gig you posted
+
 *Find gigs* → open one of yours. As the owner you also get:
 
 - **Edit** (only while the gig is still open)
@@ -205,7 +220,7 @@ Demo account: **sunset@bar.ph** / `password123`
 - **Mark completed** (once the gig is booked)
 - **Cancel gig**
 
-### 4.3 Accept an applicant
+### 4.4 Accept an applicant
 
 Click **Accept** next to one applicant. In a single database transaction the
 gig becomes **booked** and every other pending application is automatically
@@ -214,13 +229,17 @@ straight away.
 
 You can only accept on a gig you posted, and only while the gig is open.
 
-### 4.4 Complete and review
+### 4.5 Complete and review
 
 Click **Mark completed** after the performance. Both sides can then leave a
 review. Your review updates the musician's average rating, which is shown on
 their profile in the directory.
 
-### 4.5 Dashboard
+The **Leave a review** button only appears for the two people involved — you
+and the musician you booked — and only once the gig is completed. Anyone
+else visiting the gig is never offered it.
+
+### 4.6 Dashboard
 
 *Dashboard* shows your open / booked / completed / cancelled gig counts and
 how many applicants are waiting for your decision.

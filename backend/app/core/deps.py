@@ -18,8 +18,18 @@ _RATE_BUCKETS: dict[str, deque[float]] = {}
 
 
 def get_token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> str:
-    if credentials is None:
+    if credentials is None or not credentials.credentials:
         raise AppError("not_authenticated", "Missing bearer token.", 401)
+    return credentials.credentials
+
+
+def get_token_optional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> str | None:
+    """The bearer token, if there is one. Used by public pages that behave
+    differently for a signed-in user."""
+    if credentials is None or not credentials.credentials:
+        return None
     return credentials.credentials
 
 
@@ -32,6 +42,20 @@ async def get_current_user(
     if user is None:
         raise AppError("not_authenticated", "Account not found.", 401)
     return user
+
+
+async def get_current_user_optional(
+    db: AsyncSession = Depends(get_session),
+    token: str | None = Depends(get_token_optional),
+) -> User | None:
+    """The signed-in user, or None. Never raises, so a public page stays public."""
+    if not token:
+        return None
+    try:
+        user_id = decode_token(token, "access")
+    except AppError:
+        return None
+    return await db.get(User, user_id)
 
 
 def require_roles(*roles: str):

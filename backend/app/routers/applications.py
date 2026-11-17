@@ -58,12 +58,29 @@ async def apply_to_gig(
         raise AppError("forbidden", "You cannot apply to your own gig.", 403)
     if gig.status != "open":
         raise AppError("conflict", "This gig is not open for applications.", 409)
+    # One application per musician per gig (a database unique constraint).
+    # A withdrawn one is re-opened instead of refused: the musician changed
+    # their mind, and the gig may still be open.
     existing = (
         await db.execute(
-            select(Application.id).where(Application.gig_id == gid, Application.musician_id == current_user.id)
+            select(Application).where(
+                Application.gig_id == gid,
+                Application.musician_id == current_user.id,
+            )
         )
     ).scalar_one_or_none()
     if existing is not None:
+        if existing.status == "withdrawn":
+            existing.status = "pending"
+            existing.message = payload.message.strip()
+            existing.demo_link = payload.demo_link.strip() if payload.demo_link else None
+            try:
+                await db.commit()
+            except IntegrityError as exc:
+                await db.rollback()
+                raise AppError("conflict", "You already applied to this gig.", 409) from exc
+            await db.refresh(existing)
+            return await _app_out(db, existing)
         raise AppError("conflict", "You already applied to this gig.", 409)
     row = Application(
         gig_id=gid,

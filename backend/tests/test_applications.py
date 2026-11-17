@@ -100,6 +100,18 @@ async def test_my_applications_and_withdraw(api):
     again = await api.client.post(f"/api/v1/applications/{app['id']}/withdraw", headers={"Authorization": f"Bearer {mtoken}"})
     assert again.status_code == 409
 
+    # after withdrawing, the musician can apply again - the same application
+    # is re-opened rather than a second one being created
+    reapply = await _apply(api, gig["id"], mtoken, "Changed my mind")
+    assert reapply.status_code == 201, reapply.text
+    assert reapply.json()["status"] == "pending"
+    assert reapply.json()["message"] == "Changed my mind"
+    assert reapply.json()["id"] == app["id"]
+    # and there is still only one application on the gig
+    listed = await api.client.get(f"/api/v1/gigs/{gig['id']}/applications", headers={"Authorization": f"Bearer {ctoken}"})
+    assert listed.status_code == 200
+    assert listed.json()["total"] == 1
+
     # other musician cannot withdraw someone else's
     gig2 = await _make_gig(api, ctoken, "Gig 2")
     app2 = (await _apply(api, gig2["id"], mtoken, "Hi2")).json()

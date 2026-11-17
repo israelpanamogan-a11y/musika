@@ -13,6 +13,7 @@ import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/gigs/gig_board_screen.dart';
 import '../../features/gigs/gig_detail_screen.dart';
 import '../../features/gigs/gig_form_screen.dart';
+import '../../features/gigs/my_gigs_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/invites/invites_screen.dart';
 import '../../features/musicians/musicians_screen.dart';
@@ -28,12 +29,14 @@ bool _requiresAuth(String loc) =>
     loc.startsWith('/applications/mine') ||
     loc.startsWith('/profile/me') ||
     loc.startsWith('/invites/mine') ||
+    loc.startsWith('/gigs/mine') ||
     loc.startsWith('/gigs/new') ||
     loc.contains('/edit');
 
 bool _requiresMusician(String loc) => loc.startsWith('/profile/me') || loc.startsWith('/applications/mine');
 
-bool _requiresPoster(String loc) => loc.startsWith('/gigs/new') || loc.contains('/edit');
+bool _requiresPoster(String loc) =>
+    loc.startsWith('/gigs/new') || loc.startsWith('/gigs/mine') || loc.contains('/edit');
 
 bool _requiresMusicianOrRecruiter(String loc) => loc.startsWith('/invites/mine');
 
@@ -83,6 +86,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(path: '/dashboard', builder: (_, _) => _shell(const DashboardScreen())),
       GoRoute(path: '/gigs', builder: (_, _) => _shell(const GigBoardScreen())),
       GoRoute(path: '/gigs/new', builder: (_, _) => _shell(const GigFormScreen())),
+      GoRoute(path: '/gigs/mine', builder: (_, _) => _shell(const MyGigsScreen())),
       GoRoute(
         path: '/gigs/:id',
         builder: (_, state) => _shell(GigDetailScreen(gigId: state.pathParameters['id']!)),

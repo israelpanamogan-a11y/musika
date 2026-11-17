@@ -62,6 +62,7 @@ class AppShell extends ConsumerWidget {
       if (user?.role == 'musician') navLink('My applications', '/applications/mine'),
       if (user?.role == 'musician') navLink('My profile', '/profile/me'),
       if (user?.role == 'musician' || user?.role == 'recruiter') navLink('Invites', '/invites/mine'),
+      if (user?.role == 'client' || user?.role == 'recruiter') navLink('My gigs', '/gigs/mine'),
       if (user?.role == 'client' || user?.role == 'recruiter') navLink('Post gig', '/gigs/new'),
     ];
 

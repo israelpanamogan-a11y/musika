@@ -53,9 +53,13 @@ both sides leave a review. Recruiters can also invite musicians directly.
 
 | Role | Who they represent | What they can do |
 | --- | --- | --- |
-| **Musician** | Solo artists, bands, session players | Edit profile and photo, browse gigs, apply with a message and demo link, withdraw, accept or decline invites, review the client |
-| **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician, upload a photo |
-| **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses, upload a photo |
+| **Musician** | Solo artists, bands, session players | Edit their profile and photo, browse gigs, apply with a message and demo link, withdraw, accept or decline invites, review a client |
+| **Client** | Bars, venues, event organizers | Post and manage gigs, view applicants, accept or reject, mark complete, review the musician |
+| **Recruiter** | Labels, producers | Browse the musician directory, send invites, track responses, post gigs too |
+
+Every one of those functions is exercised end to end by
+`backend/scripts/role_matrix.py` (47 steps) and covered by the widget tests in
+`frontend/test/role_functions_test.dart`.
 
 ### There is deliberately no admin role
 
@@ -128,6 +132,13 @@ Prefer to run the two halves separately? Both are double-clickable too:
 ```powershell
 run_backend.cmd     # API  -> http://127.0.0.1:8001/docs
 run_frontend.cmd    # Web  -> http://127.0.0.1:3000  (opens Chrome)
+```
+
+If `flutter run` cannot reach `pub.dev` (no internet), use the prebuilt app
+instead — it needs neither Flutter nor a network:
+
+```powershell
+run_frontend_offline.cmd   # Web -> http://127.0.0.1:3000  (prebuilt)
 ```
 
 > **Ports:** Musika uses **8001** for the API and **3000** for the Flutter web
@@ -217,7 +228,7 @@ Sign-up also works: **Sign up** picks musician/client/recruiter and logs you in.
 cd backend
 .venv\Scripts\activate
 pytest -q
-# Expected: 76 passed
+# Expected: 81 passed
 ```
 
 > The test suite always runs against the dedicated **`musika_test`** database —
@@ -237,7 +248,7 @@ python scripts/feature_audit.py
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 92 passed
+# Expected: No issues found; 152 passed
 
 # Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
 flutter test tool/render_preview.dart --update-goldens
@@ -259,6 +270,30 @@ cd frontend
 flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
 cd ..
 python scripts/serve_web.py     # http://127.0.0.1:3000, deep links work
+```
+
+### Running with no internet
+
+`flutter run` starts with `flutter pub get`, which contacts `pub.dev`. With no
+network it fails with `Failed host lookup: 'pub.dev'`, and nothing is wrong
+with the project — the packages are already downloaded.
+
+Use the build that is already in `frontend/build/web` and serve it. No network
+is needed at any point:
+
+```powershell
+run_backend.cmd                 # API on 8001
+python scripts\serve_web.py     # app on 3000
+```
+
+Then open **http://127.0.0.1:3000**. If you are changing code and want the
+dev server instead, skip dependency resolution explicitly — and keep
+`-d chrome`, otherwise Flutter picks the Windows desktop device and tries to
+download the Windows engine:
+
+```powershell
+cd frontend
+flutter run -d chrome --no-pub --web-port 3000 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1
 ```
 
 ## Project structure
@@ -329,6 +364,7 @@ http://127.0.0.1:8001/docs.
 | `database "musika_api" does not exist` | Create it (`CREATE DATABASE musika_api;`) then `alembic upgrade head`. |
 | `Could not connect to the API` in the browser | Backend not running, or open `http://127.0.0.1:8001/health` first. Check `--dart-define=API_BASE_URL`. |
 | Flutter web shows white page | Run `flutter clean; flutter pub get`, then `flutter run -d chrome --web-port 3000`. |
+| `Failed host lookup: 'pub.dev'` / `'storage.googleapis.com'` | No internet. The packages are already cached: serve the existing build (`python scripts\serve_web.py`) or use `flutter run -d chrome --no-pub`. |
 | `Rate limited (429)` | Rate buckets reset per test via `conftest.py`. In normal use the write limits are generous (10–20 per hour per user). |
 | Tests fail to create `musika_test` | Ensure PostgreSQL is up; tests create the database as `postgres`. |
 | Port 8000 busy / wrong app responds | **8000 belongs to another project.** Musika uses 8001 (API) and 3000 (web). |

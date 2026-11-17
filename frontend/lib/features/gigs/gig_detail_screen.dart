@@ -244,11 +244,22 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
           }
 
           Widget? reviewBlock;
-          if (g.status == 'completed') {
+          // The server decides who may review: the venue that posted the gig
+          // and the musician they booked. Anyone else is never offered it.
+          if (g.status == 'completed' && g.canReview) {
             reviewBlock = Column(
               children: [
                 const SizedBox(height: 16),
-                ElevatedButton(onPressed: () => context.push('/gigs/${g.id}/review'), child: const Text('Leave a review')),
+                if (g.hasReviewed)
+                  const Text(
+                    'You have already reviewed this gig.',
+                    style: TextStyle(color: Color(0xFF5CF0BC), fontWeight: FontWeight.w600),
+                  )
+                else
+                  ElevatedButton(
+                    onPressed: () => context.push('/gigs/${g.id}/review'),
+                    child: const Text('Leave a review'),
+                  ),
               ],
             );
           }

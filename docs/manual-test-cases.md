@@ -1,6 +1,6 @@
 # Musika — Manual test cases
 
-Twenty-five cases covering the core workflow, every business rule in the
+Twenty-eight cases covering the core workflow, every business rule in the
 project plan, and the profile photo feature. Each case was executed against
 the running system (`uvicorn app.main:app --reload --port 8001` with the
 seeded database), and the **Actual result** column below is the recorded
@@ -9,7 +9,7 @@ output, not an expectation.
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 · API on `http://127.0.0.1:8001` · database `musika_api`.
 
-**Result summary: 25 / 25 passed.**
+**Result summary: 28 / 28 passed.**
 
 | ID | Steps | Expected result | Actual result | Result |
 | --- | --- | --- | --- | --- |
@@ -38,6 +38,9 @@ output, not an expectation.
 | TC-23 | Upload a file larger than 2 MB | Rejected with 413 file_too_large | HTTP 413 (file_too_large) | **PASS** |
 | TC-24 | Upload a photo whose filename is `../../../../etc/passwd.png` | The upload succeeds but the stored name is server-generated; nothing is written outside the upload folder | HTTP 200; photo_url contains no `..` | **PASS** |
 | TC-25 | Upload a photo without logging in | Rejected with 401 not_authenticated | HTTP 401 (not_authenticated) | **PASS** |
+| TC-26 | Withdraw an application, then apply to the same gig again | The same application is re-opened as pending with the new message — not a second application | HTTP 201, status=pending, same application id, total applicants still 1 | **PASS** |
+| TC-27 | Open "My gigs" as a client | Only the gigs that account posted are listed | HTTP 200, total = the gigs it posted | **PASS** |
+| TC-28 | Open a completed gig you were not part of | The review button is not offered | HTTP 200, can_review=false | **PASS** |
 
 ## How to re-run these
 
@@ -61,6 +64,8 @@ one visible action in the interface:
 | TC-18, TC-19 | Gig detail (as owner) → Cancel gig |
 | TC-20 | Review screen, star rating |
 | TC-21, TC-22, TC-23, TC-24, TC-25 | Profile screen → "Upload photo" (or Dashboard → "Your photo" for a client or recruiter) |
+| TC-26 | My applications → Withdraw, then apply to the same gig again |
+| TC-27, TC-28 | Top bar → My gigs, then open a completed gig you were not part of |
 
 ## Usability test (to be completed by the student)
 

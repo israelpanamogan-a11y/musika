@@ -14,10 +14,11 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend unit + integration | `pytest -q` | **76 passed**, 0 failed |
+| Backend unit + integration | `pytest -q` | **81 passed**, 0 failed |
 | Marketplace acceptance (end-to-end) | `python scripts/acceptance.py` | **21 / 21 passed** |
 | Auth acceptance (end-to-end) | `python scripts/acceptance_auth.py` | **9 / 9 passed** |
 | Feature audit (every endpoint the UI uses) | `python scripts/feature_audit.py` | **37 / 37 passed** |
+| Role matrix (every function each role has) | `python scripts/role_matrix.py` | **47 / 47 passed** |
 | Frontend widget tests | `flutter test test/widget_test.dart` | **8 passed**, 0 failed |
 | Frontend responsive tests | `flutter test test/responsive_test.dart` | **45 passed**, 0 failed |
 | Frontend access-control tests | `flutter test test/access_test.dart` | **23 passed**, 0 failed |
@@ -28,11 +29,12 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend invites tests | `flutter test test/invites_test.dart` | **7 passed**, 0 failed |
 | Frontend notification tests | `flutter test test/notifications_test.dart` | **7 passed**, 0 failed |
 | Frontend songs and logo tests | `flutter test test/songs_test.dart` | **7 passed**, 0 failed |
+| Frontend role-function tests | `flutter test test/role_functions_test.dart` | **14 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
-| Manual test cases | see `docs/manual-test-cases.md` | **25 / 25 passed** |
+| Manual test cases | see `docs/manual-test-cases.md` | **28 / 28 passed** |
 
-**Total automated checks: 305** (76 + 21 + 9 + 37 + 8 + 45 + 23 + 16 + 9 + 8 + 8 + 7 + 7 + 7 + 24), plus 25 manual cases.
+**Total automated checks: 371** (81 + 21 + 9 + 37 + 47 + 152 + 24), plus 28 manual cases.
 
 ---
 
@@ -55,6 +57,7 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | `test_rate_limits.py` | 4 | Write limits trip on post-gig and apply, the limit is per user rather than per IP, error envelope shape |
 | `test_database_url.py` | 9 | Managed-Postgres URLs (`?sslmode=require`, `?channel_binding=…`) are translated for asyncpg, and local URLs are left untouched |
 | `test_health.py` | 1 | `/health` reports the database as connected |
+| `test_my_gigs.py` | 5 | "My gigs" returns only the caller's gigs, needs a signed-in user, leaves the public board public, and only the venue and the booked musician are offered a review once the gig is completed |
 | `test_photos.py` | 15 | Profile photo upload and removal, the file being served back, the photo appearing on the profile, in the musician directory and on the venue's gigs, rejection of a non-image, of a mis-declared type, of an oversized file and of an empty file, a crafted filename not escaping the upload folder, replacing a photo deleting the old file, one user not affecting another, and all three roles being able to upload |
 
 ### What the suite is deliberately checking
@@ -139,9 +142,10 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 138 passed (8 widget + 45 responsive + 23 access-control + 16
+`flutter test` — 152 passed (8 widget + 45 responsive + 23 access-control + 16
 photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 7
-notifications + 7 songs). `flutter analyze` — no issues found.
+notifications + 7 songs + 14 role functions). `flutter analyze` — no issues
+found.
 
 | Test | What it covers |
 | --- | --- |
@@ -270,6 +274,41 @@ logo mark.
 | `the share band invites artists to publish` | The "Share your sound" band and its button |
 | `the mark is wider than it is tall` | The logo mark keeps its proportions |
 | `the wordmark can be turned off` | The mark renders on its own without the "musika." text |
+
+### Role matrix — 47 / 47 passed
+
+`backend/scripts/role_matrix.py` exercises **every function in the role
+table**, against the live API, with each role signing up fresh and the three
+journeys interlocking the way they do in real life.
+
+| Role | Functions checked | Result |
+| --- | --- | --- |
+| **musician** | Edit their profile · upload a photo · remove a photo · browse gigs · filter gigs by genre · apply with a message and demo link · see it under My applications · withdraw · apply again · see the invite under Invites · accept an invite · decline an invite · review the client | 18 / 18 |
+| **client** | Post a gig · see their own gig · list their own gigs · edit their gig · post a second gig · view the applicants · accept an applicant · see the gig booked · mark it complete · review the musician · cancel a gig | 14 / 14 |
+| **recruiter** | Browse the musician directory · filter the directory by genre · send an invite · track the invites they sent · send a second invite · see the musician's answer · post a gig · list their own gigs | 9 / 9 |
+| **guards** | A musician cannot post a gig · a client cannot send invites · a musician cannot see applicants · a musician has no gigs of their own · My gigs needs a signed-in user · a client cannot apply to a gig · a stranger cannot review | 6 / 6 |
+
+### Frontend role-function tests — 14 passed
+
+`frontend/test/role_functions_test.dart` checks that each role's screen
+actually offers the actions the table promises.
+
+| Test | What it covers |
+| --- | --- |
+| `can apply with a message and a demo link` | The musician's apply form has all three fields |
+| `can withdraw an application` | The Withdraw button on My applications |
+| `can accept or decline an invite` | Both buttons on Invites |
+| `can edit their profile and upload a photo` | The profile fields, the photo button and save |
+| `is not offered a gig to manage` | My gigs is empty for a musician |
+| `can manage their gigs` | My gigs lists the gig with Manage and Edit |
+| `can see applicants, accept and reject them` | The owner's actions on a gig |
+| `can accept or reject an applicant` | The buttons on each applicant |
+| `cannot apply to a gig` | No apply form for a client |
+| `can track the invites they sent` | A recruiter sees who they invited, and cannot answer it |
+| `can post gigs too` | A recruiter has their own gigs |
+| `is offered to the venue and the musician` | The review button for the two participants |
+| `is not offered to a stranger` | The review button is hidden from anyone else |
+| `says so once you have reviewed` | The review button becomes a confirmation |
 
 ### Responsive tests — 45 passed
 

@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_roles, write_rate_limit
+from app.core.deps import get_current_user, get_current_user_optional, require_roles, write_rate_limit
 from app.core.errors import AppError
 from app.db.session import get_session
-from app.models import Application, Gig, User
+from app.models import Application, Gig, Review, User
 from app.schemas.gigs import GigCreate, GigDetailOut, GigOut, GigPage, GigUpdate
 
 router = APIRouter(tags=["gigs"])
@@ -46,8 +46,18 @@ async def list_gigs(
     sort: str = Query(default="date", pattern="^(date|budget|newest)$"),
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
+    mine: bool = Query(
+        default=False,
+        description="Only the gigs the signed-in user posted (venue or recruiter).",
+    ),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> GigPage:
     stmt = select(Gig)
+    if mine:
+        # "My gigs" - only the ones this account posted.
+        if current_user is None:
+            raise AppError("not_authenticated", "Missing bearer token.", 401)
+        stmt = stmt.where(Gig.client_id == current_user.id)
     if q:
         pattern = f"%{q.strip()}%"
         stmt = stmt.where(
@@ -81,7 +91,11 @@ async def list_gigs(
 
 
 @router.get("/gigs/{gig_id}", response_model=GigDetailOut)
-async def get_gig(gig_id: str, db: DbSession) -> GigDetailOut:
+async def get_gig(
+    gig_id: str,
+    db: DbSession,
+    viewer: User | None = Depends(get_current_user_optional),
+) -> GigDetailOut:
     import uuid
 
     try:
@@ -93,7 +107,43 @@ async def get_gig(gig_id: str, db: DbSession) -> GigDetailOut:
         raise AppError("not_found", "Gig not found.", 404)
     base = await _gig_out(db, gig)
     count = (await db.execute(select(func.count(Application.id)).where(Application.gig_id == gid))).scalar_one()
-    return GigDetailOut(**base.model_dump(), applicant_count=int(count))
+
+    # Who may review: the venue that posted the gig, and the musician they
+    # booked. The server decides, so the interface never offers a review to
+    # somebody who could not post one.
+    can_review = False
+    has_reviewed = False
+    user = viewer
+    if user is not None and gig.status == "completed":
+        if gig.client_id == user.id:
+            can_review = True
+        else:
+            booked = (
+                await db.execute(
+                    select(Application.musician_id).where(
+                        Application.gig_id == gid,
+                        Application.status == "accepted",
+                    )
+                )
+            ).scalar_one_or_none()
+            can_review = booked is not None and booked == user.id
+        if can_review:
+            reviewed = (
+                await db.execute(
+                    select(func.count(Review.id)).where(
+                        Review.gig_id == gid,
+                        Review.from_user_id == user.id,
+                    )
+                )
+            ).scalar_one()
+            has_reviewed = int(reviewed or 0) > 0
+
+    return GigDetailOut(
+        **base.model_dump(),
+        applicant_count=int(count),
+        can_review=can_review,
+        has_reviewed=has_reviewed,
+    )
 
 
 @router.post(

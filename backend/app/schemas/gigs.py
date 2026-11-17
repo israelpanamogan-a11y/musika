@@ -44,6 +44,13 @@ class GigOut(BaseModel):
 class GigDetailOut(GigOut):
     applicant_count: int = 0
 
+    #: Whether the signed-in user may leave a review for this gig. Only the
+    #: venue that posted it and the musician they booked can.
+    can_review: bool = False
+
+    #: Whether the signed-in user has already reviewed this gig.
+    has_reviewed: bool = False
+
 
 class GigPage(BaseModel):
     items: list[GigOut]

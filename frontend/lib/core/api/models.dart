@@ -85,6 +85,13 @@ class Gig {
   final String description;
   final String status;
   final int applicantCount;
+
+  /// Whether the signed-in user may leave a review for this gig.
+  final bool canReview;
+
+  /// Whether the signed-in user has already reviewed this gig.
+  final bool hasReviewed;
+
   final String? createdAt;
 
   Gig({
@@ -100,6 +107,8 @@ class Gig {
     required this.description,
     required this.status,
     this.applicantCount = 0,
+    this.canReview = false,
+    this.hasReviewed = false,
     this.createdAt,
   });
 
@@ -116,6 +125,8 @@ class Gig {
         description: (j['description'] ?? '').toString(),
         status: (j['status'] ?? '').toString(),
         applicantCount: j['applicant_count'] is int ? j['applicant_count'] as int : int.tryParse(j['applicant_count']?.toString() ?? '0') ?? 0,
+        canReview: (j['can_review'] ?? false) == true,
+        hasReviewed: (j['has_reviewed'] ?? false) == true,
         createdAt: j['created_at']?.toString(),
       );
 }
