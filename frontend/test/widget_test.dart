@@ -216,9 +216,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Open'), findsOneWidget);
-    expect(find.text('Booked'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('OPEN'), findsOneWidget);
+    expect(find.text('BOOKED'), findsOneWidget);
+    expect(find.text('COMPLETED'), findsOneWidget);
   });
 
   testWidgets('MusikaApp boots to home', (tester) async {
@@ -250,7 +250,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.textContaining('Find your mix'), findsWidgets);
+    expect(find.textContaining('Find your'), findsWidgets);
   });
 }
 

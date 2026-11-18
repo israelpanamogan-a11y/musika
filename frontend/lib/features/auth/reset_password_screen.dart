@@ -68,35 +68,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     if (_done) {
       return AuthSplit(
-        headline: 'You\'re all set.',
-        description: 'Your new password is saved and you\'re logged in.\nAny other sessions were signed out for safety.',
-        linkLabel: 'Find gigs and get booked.',
-        linkTarget: '/gigs',
+        eyebrow: 'You\'re all set.',
         card: AuthCard(
           title: 'Password updated',
+          subtitle:
+              'Your password has been changed and you are signed in.\nOther devices were signed out.',
           children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0x1F00E5A0),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0x5535D97E)),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.check_circle_outline, size: 17, color: Color(0xFF5CF0BC)),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Your password has been changed and you are signed in. Other devices were signed out.',
-                      style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, height: 1.5, color: Color(0xFF5CF0BC)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+            const AuthNotice(title: 'You\'re all set.'),
+            const SizedBox(height: 22),
             AuthSubmit(
               label: 'Go to dashboard',
               onPressed: () => context.go('/dashboard'),
@@ -107,10 +86,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     }
 
     return AuthSplit(
-      headline: 'Almost there.',
-      description: 'Pick a new password for your Musika account.\nReset links work once and expire after 60 minutes.',
-      linkLabel: 'Back to log in',
-      linkTarget: '/login',
+      eyebrow: 'Almost there.',
       card: AuthCard(
         title: 'Choose a new password',
         subtitle: 'Use at least 8 characters.',

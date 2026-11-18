@@ -12,6 +12,18 @@ import 'sections/search_section.dart';
 import 'sections/songs_band.dart';
 import 'sections/talent_section.dart';
 
+/// The badge a talent card shows — the same mix of signals the reference
+/// uses: rating first, then availability.
+String _badgeFor(Musician m) {
+  final rating = m.averageRating;
+  if (rating != null && rating >= 4.9) return 'Top rated';
+  if (rating != null && rating >= 4.7) return 'In demand';
+  if (rating != null && rating >= 4.4) return 'For you';
+  return m.available ? 'New' : 'Open to work';
+}
+
+/// The signed-out landing page: hero, the find-your-people panel, featured
+/// talent, open gigs, fresh tracks and the join card.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -20,19 +32,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  static const _categories = <(String, String)>[
-    ('Vocalists', 'Vocalist'),
-    ('Guitarists', 'Guitar'),
-    ('DJs', 'DJ'),
-    ('Bands', 'Band'),
-    ('Producers', 'Producer'),
-    ('Session musicians', 'Session'),
-  ];
-
-  static const _pills = <String>['For you', 'Jazz & soul', 'Indie & alternative', 'Electronic', 'Pop & R&B'];
-
-  int _pill = 0;
-
   Future<MusikaPage<Musician>>? _musicians;
   Future<MusikaPage<Gig>>? _gigs;
 
@@ -54,10 +53,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  void _search(String query, String location) {
+    final params = <String, String>{
+      if (query.isNotEmpty) 'q': query,
+      if (location.isNotEmpty) 'location': location,
+    };
+    context.go(Uri(path: '/musicians', queryParameters: params.isEmpty ? null : params).toString());
+  }
+
+  void _genre(String genre) => context.go('/musicians?genre=${Uri.encodeComponent(genre)}');
+
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -69,20 +76,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1240),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(28, width > 900 ? 64 : 40, 28, width > 900 ? 54 : 34),
+                padding: const EdgeInsets.fromLTRB(28, 58, 28, 40),
                 child: HomeHero(
                   headlineName: 'Luna Acoustic',
                   headlineRole: 'Vocalist & songwriter',
                   headlineLocation: 'Manila',
-                  onExplore: () => context.go('/musicians'),
-                  onJoin: () => context.go('/signup'),
+                  onFindMusician: () => context.go('/musicians'),
+                  onPostGig: () => context.go('/gigs/new'),
                 ),
               ),
             ),
           ),
         ),
 
-        // ---------------- Search + categories ----------------
+        // ---------------- Find your people ----------------
         Container(
           color: MusikaColors.bg,
           child: Center(
@@ -90,122 +97,82 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               constraints: const BoxConstraints(maxWidth: 1240),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: SoundSearchBar(onSearch: () => context.go('/musicians')),
+                child: SoundSearchPanel(onSearch: _search, onGenre: _genre),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 40),
-        CategoryStrip(categories: _categories, onTap: (genre) => context.go('/musicians?genre=$genre')),
 
-        // ---------------- Talent grid ----------------
+        // ---------------- Talent ----------------
         FutureBuilder<MusikaPage<Musician>>(
           future: _musicians,
           builder: (context, snap) {
             final artists = snap.data?.items ?? const <Musician>[];
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SectionHead(
-                  eyebrow: 'The people behind the sound',
-                  title: 'Serious talent. Real connection.',
-                  linkLabel: 'Explore all musicians',
-                  onLink: () => context.go('/musicians'),
-                ),
-                const SizedBox(height: 22),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: _pills.map((p) {
-                      final active = _pill == _pills.indexOf(p);
-                      return MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
-                          onTap: () => setState(() => _pill = _pills.indexOf(p)),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                            decoration: BoxDecoration(
-                              color: active ? MusikaColors.accent : Colors.transparent,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: active ? MusikaColors.accent : MusikaColors.border),
-                            ),
-                            child: Text(
-                              p,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12.5,
-                                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                                color: active ? MusikaColors.accentInk : MusikaColors.muted,
-                              ),
+            return Container(
+              width: double.infinity,
+              color: MusikaColors.bg,
+              padding: const EdgeInsets.fromLTRB(28, 62, 28, 0),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1240),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SectionHead(
+                        eyebrow: 'The people behind the sound',
+                        title: 'Serious talent. Real connection.',
+                        action: OutlinedButton(
+                          onPressed: () => context.go('/musicians'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                            textStyle: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.only(right: 28),
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      Text(
-                        'Available for your next gig thing',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12.5,
-                          color: MusikaColors.muted.withValues(alpha: 0.85),
+                          child: const Text('Explore all musicians'),
                         ),
                       ),
+                      const SizedBox(height: 26),
+                      if (snap.connectionState == ConnectionState.waiting)
+                        const LoadingView(label: 'Loading musicians...')
+                      else if (artists.isEmpty)
+                        const EmptyView(title: 'No musicians yet', hint: 'Be the first to join Musika.')
+                      else
+                        LayoutBuilder(
+                          builder: (context, c) {
+                            final columns = c.maxWidth > 1000 ? 4 : (c.maxWidth > 640 ? 2 : 1);
+                            // The artwork is near-square, as in the reference,
+                            // so the row height follows the card width.
+                            const gap = 22.0;
+                            final cardWidth = (c.maxWidth - gap * (columns - 1)) / columns;
+                            return GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: artists.length,
+                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 30,
+                                crossAxisSpacing: gap,
+                                mainAxisExtent: cardWidth / 1.06 + 66,
+                              ),
+                              itemBuilder: (_, i) => MusicianCard(
+                                musician: artists[i],
+                                badge: _badgeFor(artists[i]),
+                                onTap: () => context.go('/musicians/${artists[i].id}'),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                if (snap.connectionState == ConnectionState.waiting)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 28),
-                    child: LoadingView(label: 'Loading musicians…'),
-                  )
-                else if (artists.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 28),
-                    child: EmptyView(title: 'No musicians yet', hint: 'Be the first to join Musika.'),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        final columns = c.maxWidth > 1000 ? 4 : (c.maxWidth > 640 ? 2 : 1);
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: artists.length,
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            mainAxisSpacing: 30,
-                            crossAxisSpacing: 22,
-                            mainAxisExtent: 364,
-                          ),
-                          itemBuilder: (_, i) => MusicianCard(
-                            musician: artists[i],
-                            badge: artists[i].averageRating != null && artists[i].averageRating! >= 4.5
-                                ? 'Top rated'
-                                : (artists[i].available ? 'In demand' : 'New'),
-                            onTap: () => context.go('/musicians/${artists[i].id}'),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                const SizedBox(height: 66),
-              ],
+              ),
             );
           },
         ),
+        const SizedBox(height: 56),
 
         // ---------------- Gigs (light band) ----------------
         FutureBuilder<MusikaPage<Gig>>(
@@ -227,16 +194,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (artists.isEmpty) return const SizedBox.shrink();
             return SongsBand(
               artists: artists.take(4).toList(),
-              onDiscoverAll: () => context.go('/musicians'),
+              onDiscoverAll: () => context.go('/songs'),
             );
           },
         ),
 
-        // ---------------- CTA ----------------
+        // ---------------- Join ----------------
         JoinCtaBand(onJoin: () => context.go('/signup')),
       ],
     );
   }
 }
-
-

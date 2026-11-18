@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_roles
+from app.core.deps import get_current_user, require_roles
 from app.core.errors import AppError
 from app.db.session import get_session
 from app.models import MusicianProfile, Review, User
@@ -184,11 +184,19 @@ async def get_musician(musician_id: str, db: DbSession) -> MusicianDetailOut:
 
 @router.get("/profile/me", response_model=MusicianOut)
 async def get_my_profile(
-    db: DbSession, current_user: User = Depends(require_roles("musician"))
+    db: DbSession, current_user: User = Depends(get_current_user)
 ) -> MusicianOut:
+    """Your own profile. Musicians fill in the full artist profile; a venue or
+    a label edits the same record with just its name, location and about."""
     profile = await db.get(MusicianProfile, current_user.id)
     if profile is None:
-        raise AppError("not_found", "Musician profile not found.", 404)
+        if current_user.role == "musician":
+            raise AppError("not_found", "Musician profile not found.", 404)
+        # Venues and labels have no artist profile until they save one.
+        profile = MusicianProfile(user_id=current_user.id)
+        db.add(profile)
+        await db.commit()
+        await db.refresh(profile)
     return await _musician_to_out(db, current_user, profile)
 
 
@@ -196,26 +204,32 @@ async def get_my_profile(
 async def update_my_profile(
     payload: ProfileUpdate,
     db: DbSession,
-    current_user: User = Depends(require_roles("musician")),
+    current_user: User = Depends(get_current_user),
 ) -> MusicianOut:
     profile = await db.get(MusicianProfile, current_user.id)
     if profile is None:
-        raise AppError("not_found", "Musician profile not found.", 404)
+        if current_user.role == "musician":
+            raise AppError("not_found", "Musician profile not found.", 404)
+        profile = MusicianProfile(user_id=current_user.id)
+        db.add(profile)
+        await db.flush()
     data = payload.model_dump(exclude_unset=True)
     if "name" in data and data["name"] is not None:
         current_user.name = data["name"].strip()
     if "location" in data and data["location"] is not None:
         current_user.location = data["location"].strip()
-    if "genres" in data and data["genres"] is not None:
-        profile.genres = [g.strip() for g in data["genres"] if g.strip()]
     if "bio" in data and data["bio"] is not None:
         profile.bio = data["bio"]
-    if "rate_min" in data and data["rate_min"] is not None:
-        profile.rate_min = data["rate_min"]
-    if "available" in data and data["available"] is not None:
-        profile.available = data["available"]
-    if "demo_link" in data:
-        profile.demo_link = data["demo_link"]
+    # Artist-only fields: a venue has no genres, rate or availability.
+    if current_user.role == "musician":
+        if "genres" in data and data["genres"] is not None:
+            profile.genres = [g.strip() for g in data["genres"] if g.strip()]
+        if "rate_min" in data and data["rate_min"] is not None:
+            profile.rate_min = data["rate_min"]
+        if "available" in data and data["available"] is not None:
+            profile.available = data["available"]
+        if "demo_link" in data:
+            profile.demo_link = data["demo_link"]
 
     await db.commit()
     await db.refresh(current_user)

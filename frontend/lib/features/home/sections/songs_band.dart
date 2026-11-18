@@ -5,7 +5,7 @@ import '../../../core/theme/musika_theme.dart';
 import '../../songs/song_card.dart';
 import 'talent_section.dart';
 
-/// "Fresh from the community" — song/track cards.
+/// "Fresh from the community" — song/track cards on the dark canvas.
 ///
 /// Audio hosting is a later phase, so these tiles use placeholder artwork
 /// while keeping the real artist names and genres.
@@ -15,52 +15,53 @@ class SongsBand extends StatelessWidget {
   const SongsBand({super.key, required this.artists, required this.onDiscoverAll});
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHead(
-            eyebrow: 'Fresh from the community',
-            title: 'Your next favorite starts here.',
-            linkLabel: 'Discover all music',
-            onLink: onDiscoverAll,
-          ),
-          const SizedBox(height: 30),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final columns = c.maxWidth > 1000 ? 4 : (c.maxWidth > 640 ? 2 : 1);
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: artists.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 22,
-                    crossAxisSpacing: 22,
-                    mainAxisExtent: 324,
-                  ),
-                  itemBuilder: (_, i) => SongCard(
-                    artist: artists[i],
-                    index: i,
-                    showDuration: true,
-                    artworkHeight: 208,
-                  ),
-                );
-              },
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        color: MusikaColors.bg,
+        padding: const EdgeInsets.fromLTRB(28, 64, 28, 56),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHead(
+                  eyebrow: 'Fresh from the community',
+                  title: 'Your next favorite starts here.',
+                  linkLabel: 'Discover all music',
+                  onLink: onDiscoverAll,
+                ),
+                const SizedBox(height: 30),
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final columns = c.maxWidth > 1000 ? 4 : (c.maxWidth > 640 ? 2 : 1);
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: artists.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 22,
+                        crossAxisSpacing: 22,
+                        mainAxisExtent: 318,
+                      ),
+                      itemBuilder: (_, i) => SongCard(
+                        artist: artists[i],
+                        index: i,
+                        showDuration: true,
+                        artworkHeight: 210,
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 30),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 28),
-            child: ShareSoundBand(),
-          ),
-          const SizedBox(height: 64),
-        ],
+        ),
       );
 }
 
-/// The bright green call-to-action band.
+/// The vivid mint "free to join" band that closes the page.
 class JoinCtaBand extends StatelessWidget {
   final VoidCallback onJoin;
   const JoinCtaBand({super.key, required this.onJoin});
@@ -69,85 +70,74 @@ class JoinCtaBand extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         color: MusikaColors.accent,
+        padding: const EdgeInsets.fromLTRB(28, 40, 28, 40),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1240),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 60),
-              child: LayoutBuilder(
-                builder: (context, c) {
+            child: LayoutBuilder(
+              builder: (context, c) {
                   final copy = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Text(
                         'FOR THE LOVE OF MAKING MUSIC',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.3,
-                          color: Color(0xFF0B4A2C),
+                          color: Color(0xFF06392A),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Find your people.\nMake some noise.',
+                      SizedBox(height: 14),
+                      Text(
+                        'Free to join. Built for independent artists.',
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 46,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -1.6,
-                          color: Color(0xFF00281A),
-                          height: 1.08,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.4,
+                          color: MusikaColors.accentInk,
+                          height: 1.1,
                         ),
                       ),
                     ],
                   );
-                  final side = Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(
-                        width: 380,
-                        child: Text(
-                          'From your first collaboration to your next big break.\nThere\'s a place for you on Musika.',
-                          style: TextStyle(fontFamily: 'Inter', fontSize: 15, height: 1.6, color: Color(0xFF0B3A24)),
-                        ),
+                  final button = ElevatedButton.icon(
+                    onPressed: onJoin,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: MusikaColors.mintInk,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        onPressed: onJoin,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: MusikaColors.mintInk,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                        ),
-                        icon: const Icon(Icons.arrow_outward, size: 15),
-                        label: const Text('Join the community'),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Free to join. Built for independent artists.',
-                        style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Color(0xFF125C3A)),
-                      ),
-                    ],
+                    ),
+                    icon: const Icon(Icons.arrow_outward, size: 15),
+                    label: const Text('Join the community'),
                   );
 
-                  if (c.maxWidth > 860) {
+                  if (c.maxWidth > 800) {
                     return Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Expanded(flex: 5, child: copy),
-                        const SizedBox(width: 40),
-                        Expanded(flex: 4, child: side),
+                        Expanded(child: copy),
+                        const SizedBox(width: 30),
+                        button,
                       ],
                     );
                   }
-                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [copy, const SizedBox(height: 26), side]);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [copy, const SizedBox(height: 22), button],
+                  );
                 },
               ),
             ),
           ),
-        ),
-      );
+        );
 }
-

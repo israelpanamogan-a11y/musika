@@ -60,11 +60,11 @@ class AppShell extends ConsumerWidget {
       navLink('Musicians', '/musicians'),
       navLink('Dashboard', '/dashboard'),
       if (user?.role == 'musician') navLink('My applications', '/applications/mine'),
-      if (user?.role == 'musician') navLink('My profile', '/profile/me'),
-      if (user?.role == 'musician' || user?.role == 'recruiter') navLink('Invites', '/invites/mine'),
       if (user?.role == 'client' || user?.role == 'recruiter') navLink('My gigs', '/gigs/mine'),
-      if (user?.role == 'client' || user?.role == 'recruiter') navLink('Post gig', '/gigs/new'),
+      navLink('My profile', '/profile/me'),
+      if (user?.role == 'musician' || user?.role == 'recruiter') navLink('Invites', '/invites/mine'),
     ];
+    final canPost = user?.role == 'client' || user?.role == 'recruiter';
 
     return Scaffold(
       backgroundColor: MusikaColors.bg,
@@ -114,6 +114,21 @@ class AppShell extends ConsumerWidget {
                           child: Text(tiny ? 'Join' : 'Join Musika'),
                         ),
                       ] else ...[
+                        if (canPost) ...[
+                          ElevatedButton(
+                            onPressed: () => context.go('/gigs/new'),
+                            style: ElevatedButton.styleFrom(
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: tiny ? 16 : 22, vertical: 12),
+                              textStyle: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600),
+                            ),
+                            child: Text(tiny ? 'Post' : 'Post gig'),
+                          ),
+                          SizedBox(width: tiny ? 8 : 14),
+                        ],
                         const _AttentionBell(),
                         const SizedBox(width: 10),
                         _UserMenu(user: user, compact: compact, tiny: tiny),
@@ -149,7 +164,8 @@ class _AttentionBell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(attentionProvider);
-    final count = a?.total ?? 0;
+    final read = ref.watch(notificationsReadProvider);
+    final count = read ? 0 : (a?.total ?? 0);
     final items = ref.watch(notificationsProvider);
 
     return MenuAnchor(
@@ -170,10 +186,12 @@ class _AttentionBell extends ConsumerWidget {
         NotificationPanel(
           items: items,
           waiting: count,
-          emptyMessage: count == 0
+          emptyMessage: items.isEmpty
               ? 'Nothing is waiting on you right now.'
               : 'Nothing new right now.',
           onOpen: (n) => context.go(n.route),
+          onMarkAllRead: () =>
+              ref.read(notificationsReadProvider.notifier).state = true,
         ),
       ],
       builder: (context, controller, child) {
@@ -265,9 +283,9 @@ class _UserMenu extends ConsumerWidget {
           const PopupMenuItem(value: '/musicians', child: Text('Musicians')),
           const PopupMenuItem(value: '/dashboard', child: Text('Dashboard')),
           if (user.role == 'musician') const PopupMenuItem(value: '/applications/mine', child: Text('My applications')),
-          if (user.role == 'musician') const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
-          if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
           if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/mine', child: Text('My gigs')),
+          const PopupMenuItem(value: '/profile/me', child: Text('My profile')),
+          if (user.role == 'musician' || user.role == 'recruiter') const PopupMenuItem(value: '/invites/mine', child: Text('Invites')),
           if (user.role == 'client' || user.role == 'recruiter') const PopupMenuItem(value: '/gigs/new', child: Text('Post gig')),
           const PopupMenuDivider(),
         ],
@@ -289,9 +307,9 @@ class _UserMenu extends ConsumerWidget {
               user.name,
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: MusikaColors.text,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
               ),
             ),
           ],

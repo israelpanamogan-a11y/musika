@@ -1,3 +1,6 @@
+/// Post a gig — and edit one you already posted. Venues and labels only.
+library;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,7 +8,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
+import '../../core/theme/musika_theme.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class GigFormScreen extends ConsumerStatefulWidget {
   final String? gigId;
@@ -61,21 +66,33 @@ class _GigFormScreenState extends ConsumerState<GigFormScreen> {
       _desc.text = g.description;
       setState(() => _loaded = true);
     } on DioException catch (e) {
-      setState(() { _error = parseDioError(e).message; _loaded = true; });
+      setState(() {
+        _error = parseDioError(e).message;
+        _loaded = true;
+      });
     }
   }
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(context: context, initialDate: now, firstDate: now, lastDate: now.add(const Duration(days: 365 * 2)));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365 * 2)),
+    );
     if (picked != null) {
-      _date.text = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      _date.text =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
     }
   }
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     final payload = {
       'title': _title.text.trim(),
       'genre_needed': _genre.text.trim(),
@@ -101,39 +118,209 @@ class _GigFormScreenState extends ConsumerState<GigFormScreen> {
     }
   }
 
+  void _cancel() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(_isEdit ? '/gigs/${widget.gigId}' : '/gigs/mine');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_loaded) return const LoadingView();
+
     return pagePadding(
-      maxWidth: 620,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Form(
-            key: _formKey,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(_isEdit ? 'Edit gig' : 'Post a gig', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
-              const SizedBox(height: 4),
-              const Text('Tell musicians what you need. Budget in ₱.', style: TextStyle(color: Color(0xFF8B9691))),
-              if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: const TextStyle(color: Color(0xFFFF9296)))],
-              const SizedBox(height: 14),
-              TextFormField(key: const Key('gigTitle'), controller: _title, decoration: const InputDecoration(labelText: 'Title *'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null),
-              const SizedBox(height: 12),
-              TextFormField(controller: _genre, decoration: const InputDecoration(labelText: 'Genre needed (e.g., Acoustic, Band)'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Genre is required' : null),
-              const SizedBox(height: 12),
-              TextFormField(controller: _location, decoration: const InputDecoration(labelText: 'Location *'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Location is required' : null),
-              const SizedBox(height: 12),
-              TextFormField(controller: _date, readOnly: true, decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)', suffixIcon: Icon(Icons.calendar_today, size: 18)), onTap: _pickDate),
-              const SizedBox(height: 12),
-              TextFormField(controller: _budget, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Budget (₱) *', prefixText: '₱'), validator: (v) => (v == null || double.tryParse(v.replaceAll(',', '')) == null || double.parse(v.replaceAll(',', '')) < 0) ? 'Enter a valid budget' : null),
-              const SizedBox(height: 12),
-              TextFormField(controller: _desc, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
-              const SizedBox(height: 16),
-              ElevatedButton(key: const Key('gigSubmit'), onPressed: _busy ? null : _submit, child: Text(_busy ? 'Saving…' : (_isEdit ? 'Save changes' : 'Post gig'))),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHead(
+            eyebrow: _isEdit ? 'Edit gig' : 'New gig',
+            title: _isEdit ? 'Edit your gig' : 'Post a gig',
+            subtitle: 'Tell musicians what you need. Budget in ₱.',
+            padding: const EdgeInsets.only(bottom: 24),
           ),
-        ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error != null) ...[
+                      Text(
+                        _error!,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          color: Color(0xFFFF9296),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    _FormField(
+                      label: 'Title',
+                      required: true,
+                      child: TextFormField(
+                        key: const Key('gigTitle'),
+                        controller: _title,
+                        decoration: const InputDecoration(hintText: 'Friday Night Acoustic Set'),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _FormField(
+                      label: 'Description',
+                      child: TextFormField(
+                        controller: _desc,
+                        maxLines: 4,
+                        minLines: 4,
+                        decoration: const InputDecoration(
+                          hintText: 'Cozy acoustic night for 60 guests. Two 45-minute sets, original songs welcome.',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final location = _FormField(
+                          label: 'Location',
+                          required: true,
+                          child: TextFormField(
+                            controller: _location,
+                            decoration: const InputDecoration(hintText: 'Manila'),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Location is required' : null,
+                          ),
+                        );
+                        final genre = _FormField(
+                          label: 'Genre',
+                          child: TextFormField(
+                            controller: _genre,
+                            decoration: const InputDecoration(hintText: 'Genre needed (e.g., Acoustic, Band)'),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Genre is required' : null,
+                          ),
+                        );
+                        if (c.maxWidth < 520) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [location, const SizedBox(height: 18), genre],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: location),
+                            const SizedBox(width: 16),
+                            Expanded(child: genre),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final budget = _FormField(
+                          label: 'Budget (₱)',
+                          required: true,
+                          child: TextFormField(
+                            controller: _budget,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: const InputDecoration(hintText: '3500', prefixText: '₱'),
+                            validator: (v) =>
+                                (v == null || double.tryParse(v.replaceAll(',', '')) == null || double.parse(v.replaceAll(',', '')) < 0)
+                                    ? 'Enter a valid budget'
+                                    : null,
+                          ),
+                        );
+                        final date = _FormField(
+                          label: 'Date (YYYY-MM-DD)',
+                          child: TextFormField(
+                            controller: _date,
+                            readOnly: true,
+                            decoration: const InputDecoration(
+                              hintText: '2026-11-20',
+                              suffixIcon: Icon(Icons.calendar_today, size: 17, color: MusikaColors.muted),
+                            ),
+                            onTap: _pickDate,
+                          ),
+                        );
+                        if (c.maxWidth < 520) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [budget, const SizedBox(height: 18), date],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: budget),
+                            const SizedBox(width: 16),
+                            Expanded(child: date),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        ElevatedButton(
+                          key: const Key('gigSubmit'),
+                          onPressed: _busy ? null : _submit,
+                          child: Text(_busy ? 'Saving...' : (_isEdit ? 'Save changes' : 'Post gig')),
+                        ),
+                        OutlinedButton(
+                          onPressed: _busy ? null : _cancel,
+                          child: const Text('Cancel'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// A label above the input, as in the reference — with the required marker
+/// on the label rather than inside the field.
+class _FormField extends StatelessWidget {
+  final String label;
+  final bool required;
+  final Widget child;
+  const _FormField({required this.label, required this.child, this.required = false});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text.rich(
+            TextSpan(
+              text: label,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: MusikaColors.muted,
+              ),
+              children: [
+                if (required)
+                  const TextSpan(
+                    text: ' *',
+                    style: TextStyle(color: MusikaColors.accent, fontWeight: FontWeight.w700),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
+      );
 }

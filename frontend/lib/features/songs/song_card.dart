@@ -1,7 +1,5 @@
-/// The song card and the "share your sound" band.
-///
-/// Both the homepage's music strip and the "Discover music" page use them, so
-/// the two always look the same.
+/// The song card used on the homepage's music strip and the "Discover music"
+/// page, so the two always look the same.
 library;
 
 import 'package:flutter/material.dart';
@@ -9,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
+import '../../core/widgets/decorations.dart';
 import '../home/widgets/art_tile.dart';
 
 /// One track: the artwork, a play button, the genre, the title and the artist.
@@ -39,40 +38,55 @@ class SongCard extends StatelessWidget {
     'Sunday kind of love',
   ];
 
-  /// The artwork, with the play button over its bottom corner.
+  /// The artwork, with the vinyl grooves, the waveform floor and the play
+/// button the reference centres on every track.
   Widget _artwork() {
-    final stack = Stack(
-      children: [
-        Positioned.fill(
-          child: ArtTile(
+    final stack = LayoutBuilder(
+      builder: (context, c) => Stack(
+        fit: StackFit.expand,
+        children: [
+          ArtTile(
             variant: index + 1,
             radius: BorderRadius.circular(12),
+            rings: true,
           ),
-        ),
-        Positioned(
-          right: 10,
-          bottom: 10,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: MusikaColors.accent,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.play_arrow_rounded,
-              size: 20,
-              color: MusikaColors.accentInk,
+          Align(
+            alignment: const Alignment(0, -0.16),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: MusikaColors.accent,
+                shape: BoxShape.circle,
+                boxShadow: accentGlow(opacity: 0.35, blur: 26),
+              ),
+              child: const Icon(
+                Icons.play_arrow_rounded,
+                size: 24,
+                color: MusikaColors.accentInk,
+              ),
             ),
           ),
-        ),
-      ],
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 12,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SoundWave(
+                width: c.maxWidth - 24,
+                height: 34,
+                bars: 32,
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
 
     final height = artworkHeight;
-    return height == null
-        ? AspectRatio(aspectRatio: 1, child: stack)
-        : SizedBox(height: height, child: stack);
+    return height == null ? AspectRatio(aspectRatio: 1, child: stack) : SizedBox(height: height, child: stack);
   }
 
   @override
@@ -153,93 +167,6 @@ class SongCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// "Share your sound" — the band that asks artists to publish.
-class ShareSoundBand extends StatelessWidget {
-  final VoidCallback? onPublish;
-  final bool bordered;
-
-  const ShareSoundBand({super.key, this.onPublish, this.bordered = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-      decoration: BoxDecoration(
-        color: MusikaColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: bordered ? const Color(0x4D00E5A0) : MusikaColors.border,
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final copy = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: MusikaColors.accent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  const Text(
-                    'SHARE YOUR SOUND',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                      color: MusikaColors.accent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'Made something worth hearing? Share your original music with a community that gets it.',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 14,
-                  height: 1.5,
-                  fontWeight: FontWeight.w600,
-                  color: MusikaColors.text,
-                ),
-              ),
-            ],
-          );
-
-          final button = ElevatedButton(
-            onPressed: onPublish ?? () => context.go('/signup'),
-            child: const Text('Publish a song'),
-          );
-
-          if (c.maxWidth < 560) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [copy, const SizedBox(height: 16), button],
-            );
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(child: copy),
-              const SizedBox(width: 18),
-              button,
-            ],
-          );
-        },
       ),
     );
   }

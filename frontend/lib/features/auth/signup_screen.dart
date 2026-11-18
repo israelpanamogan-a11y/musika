@@ -62,15 +62,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) => AuthSplit(
-        linkLabel: 'Find gigs and get booked.',
-        linkTarget: '/gigs',
+        eyebrow: 'Join Musika',
         card: AuthCard(
           title: 'Join Musika',
-          footer: const AuthFooterLink(
-            prompt: 'Already have an account?',
-            action: 'Log in',
-            target: '/login',
-          ),
+          subtitle: 'Already have an account?',
+          subtitleLink: 'Log in',
+          subtitleLinkTarget: '/login',
           children: [
             Form(
               key: _formKey,
@@ -78,56 +75,24 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AuthField(
-                    label: 'I am a…',
-                    child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: MusikaColors.bgSoft,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: MusikaColors.border),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          key: const Key('signupRole'),
-                          value: _role,
-                          isExpanded: true,
-                          isDense: true,
-                          dropdownColor: MusikaColors.panel,
-                          borderRadius: BorderRadius.circular(10),
-                          icon: const Icon(Icons.expand_more, size: 17, color: MusikaColors.muted),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 13.5,
-                            color: MusikaColors.text,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 'musician', child: Text('Musician')),
-                            DropdownMenuItem(value: 'client', child: Text('Client / Venue')),
-                            DropdownMenuItem(value: 'recruiter', child: Text('Recruiter / Label')),
-                          ],
-                          onChanged: (v) => setState(() => _role = v ?? 'musician'),
-                        ),
-                      ),
+                    label: 'I am a...',
+                    child: _RolePicker(
+                      value: _role,
+                      onChanged: (v) => setState(() => _role = v),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   AuthField(
                     label: 'Name or stage name',
                     child: TextFormField(
                       key: const Key('signupName'),
                       controller: _name,
                       style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
-                      decoration: const InputDecoration(
-                        hintText: 'Your name',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                      ),
+                      decoration: const InputDecoration(hintText: 'Your name'),
                       validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   AuthField(
                     label: 'Email',
                     child: TextFormField(
@@ -135,11 +100,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
-                      decoration: const InputDecoration(
-                        hintText: 'you@example.com',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                      ),
+                      decoration: const InputDecoration(hintText: 'you@example.com'),
                       validator: (v) {
                         final value = v?.trim() ?? '';
                         if (value.isEmpty) return 'Enter your email';
@@ -148,35 +109,31 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  AuthPasswordField(
-                    label: 'Password (at least 8 characters)',
-                    fieldKey: const Key('signupPassword'),
-                    controller: _password,
-                    hint: 'Create a password',
-                  ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   AuthField(
-                    label: 'Location (e.g., Manila, Cebu)',
+                    label: 'City or region',
                     child: TextFormField(
                       key: const Key('signupLocation'),
                       controller: _location,
                       style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
-                      decoration: const InputDecoration(
-                        hintText: 'City or region',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                      ),
+                      decoration: const InputDecoration(hintText: 'Location (e.g., Manila, Cebu)'),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  AuthPasswordField(
+                    label: 'Password',
+                    fieldKey: const Key('signupPassword'),
+                    controller: _password,
+                    hint: 'Password (at least 8 characters)',
                   ),
                 ],
               ),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               AuthError(message: _error!),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             AuthSubmit(
               buttonKey: const Key('signupSubmit'),
               label: 'Create account',
@@ -184,6 +141,105 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               onPressed: _submit,
             ),
           ],
+        ),
+      );
+}
+
+/// Three side-by-side role cards, as in the reference — the selected one
+/// carries the mint border and tint.
+class _RolePicker extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+  const _RolePicker({required this.value, required this.onChanged});
+
+  static const _roles = <(String, String, String)>[
+    ('musician', 'Musician', 'Find gigs'),
+    ('client', 'Client / Venue', 'Post gigs'),
+    ('recruiter', 'Recruiter / Label', 'Send invites'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+        child: Row(
+          key: const Key('signupRole'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < _roles.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _RoleCard(
+                  value: _roles[i].$1,
+                  label: _roles[i].$2,
+                  hint: _roles[i].$3,
+                  selected: value == _roles[i].$1,
+                  onTap: () => onChanged(_roles[i].$1),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+}
+
+class _RoleCard extends StatelessWidget {
+  final String value;
+  final String label;
+  final String hint;
+  final bool selected;
+  final VoidCallback onTap;
+  const _RoleCard({
+    required this.value,
+    required this.label,
+    required this.hint,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF0D2A22) : MusikaColors.bgSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? MusikaColors.accent : MusikaColors.border,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 2,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    color: selected ? MusikaColors.accent : MusikaColors.text,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    height: 1.2,
+                    color: MusikaColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
 }

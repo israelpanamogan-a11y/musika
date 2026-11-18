@@ -198,7 +198,7 @@ class _ApplicationCard extends StatelessWidget {
 
     final avatar = UserAvatar(
       name: title,
-      radius: 22,
+      radius: 24,
       initials: initialsOf(title),
     );
     final heading = Column(
@@ -211,7 +211,7 @@ class _ApplicationCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontFamily: 'Inter',
-            fontSize: 15.5,
+            fontSize: 17,
             fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
@@ -231,10 +231,10 @@ class _ApplicationCard extends StatelessWidget {
     );
     final chip = StatusChip(status: a.status);
     final action = a.status == 'pending'
-        ? OutlinedButton(
-            key: Key('withdraw-${a.id}'),
+        ? DangerButton(
+            buttonKey: Key('withdraw-${a.id}'),
             onPressed: onWithdraw,
-            child: const Text('Withdraw'),
+            label: 'Withdraw',
           )
         : Wrap(
             spacing: 8,
@@ -260,7 +260,7 @@ class _ApplicationCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
         child: LayoutBuilder(
           builder: (context, c) {
             // On a phone the status and the action do not fit beside the

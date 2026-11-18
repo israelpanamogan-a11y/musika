@@ -119,7 +119,7 @@ const _gigs = {
 
 void main() {
   testWidgets('render home preview', (tester) async {
-    tester.view.physicalSize = const Size(1440, 4200);
+    tester.view.physicalSize = const Size(1440, 3000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -167,7 +167,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     await expectLater(
-      find.byType(HomeScreen),
+      find.byType(AppShell),
       matchesGoldenFile('preview/home.png'),
     );
   });
@@ -343,9 +343,11 @@ void main() {
     await icons.load();
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: musikaTheme(),
-        home: const Scaffold(body: SiteFooter()),
+      ProviderScope(
+        child: MaterialApp(
+          theme: musikaTheme(),
+          home: const Scaffold(body: SiteFooter()),
+        ),
       ),
     );
     await tester.pump();

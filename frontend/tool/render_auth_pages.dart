@@ -12,6 +12,7 @@ import 'package:musika/core/widgets/app_shell.dart';
 import 'package:musika/features/auth/forgot_password_screen.dart';
 import 'package:musika/features/auth/login_screen.dart';
 import 'package:musika/features/auth/reset_password_screen.dart';
+import 'package:musika/features/auth/signup_screen.dart';
 import 'package:musika/features/musicians/musicians_screen.dart';
 
 const _musicians = {
@@ -162,5 +163,10 @@ void main() {
   testWidgets('reset password', (tester) async {
     await pump(tester, const ResetPasswordScreen(token: 'abc'), loggedIn: false, size: const Size(1440, 900));
     await expectLater(find.byType(AppShell), matchesGoldenFile('preview/reset.png'));
+  });
+
+  testWidgets('signup', (tester) async {
+    await pump(tester, const SignupScreen(), loggedIn: false, size: const Size(1440, 1000));
+    await expectLater(find.byType(AppShell), matchesGoldenFile('preview/signup.png'));
   });
 }

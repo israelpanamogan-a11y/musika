@@ -107,4 +107,92 @@ void main() {
       matchesGoldenFile('preview/profile.png'),
     );
   });
+
+  testWidgets('render venue profile', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1180);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final loader = FontLoader('Inter')
+      ..addFont(rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await loader.load();
+    await icons.load();
+
+    final dio = Dio();
+    dio.options.baseUrl = 'http://test/api/v1';
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (options.path.contains('/profile/me')) {
+            handler.resolve(Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: const {
+                'id': 'c1',
+                'name': 'Cafe Lumen',
+                'email': 'sunset@bar.ph',
+                'location': 'Manila',
+                'photo_url': null,
+                'genres': <String>[],
+                'bio': 'Neighborhood cafe with live music every Friday. Small stage, house sound system.',
+                'rate_min': '0',
+                'available': true,
+                'demo_link': null,
+              },
+            ));
+          } else {
+            handler.next(options);
+          }
+        },
+      ),
+    );
+
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const AppShell(child: ProfileScreen())),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          dioProvider.overrideWithValue(dio),
+          authProvider.overrideWith(() => _VenueAuthNotifier()),
+        ],
+        child: MaterialApp.router(
+          theme: musikaTheme(),
+          routerConfig: router,
+          builder: (context, child) => Scaffold(
+            backgroundColor: _bg,
+            body: child,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await expectLater(
+      find.byType(AppShell),
+      matchesGoldenFile('preview/profile-venue.png'),
+    );
+  });
+}
+
+class _VenueAuthNotifier extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => AuthState(
+        user: MusikaUser(
+          id: 'c1',
+          role: 'client',
+          name: 'Cafe Lumen',
+          email: 'sunset@bar.ph',
+          location: 'Manila',
+        ),
+        loading: false,
+        ready: true,
+      );
 }

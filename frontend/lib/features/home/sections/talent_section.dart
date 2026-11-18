@@ -5,12 +5,18 @@ import '../../../core/theme/musika_theme.dart';
 import '../../../core/utils/format.dart';
 import '../widgets/art_tile.dart';
 
-/// Section shell used by the dark bands: eyebrow + headline + optional link.
+/// Section shell used by the dark bands: eyebrow + headline + optional link
+/// or action pill on the right.
 class SectionHead extends StatelessWidget {
   final String eyebrow;
   final String title;
   final String? linkLabel;
   final VoidCallback? onLink;
+
+  /// A pill button in place of the text link (the talent section's
+  /// "Explore all musicians").
+  final Widget? action;
+
   final Color titleColor;
   final Color eyebrowColor;
   final EdgeInsets padding;
@@ -21,9 +27,10 @@ class SectionHead extends StatelessWidget {
     required this.title,
     this.linkLabel,
     this.onLink,
+    this.action,
     this.titleColor = MusikaColors.text,
     this.eyebrowColor = MusikaColors.accent,
-    this.padding = const EdgeInsets.fromLTRB(28, 64, 28, 0),
+    this.padding = EdgeInsets.zero,
   });
 
   @override
@@ -55,37 +62,55 @@ class SectionHead extends StatelessWidget {
 
     return Padding(
       padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final head = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Eyebrow(eyebrow, color: eyebrowColor),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.2,
+                  color: titleColor,
+                  height: 1.12,
+                ),
+              ),
+            ],
+          );
+          final trailing = action ?? link;
+
+          if (c.maxWidth < 560) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Eyebrow(eyebrow, color: eyebrowColor),
-                const SizedBox(height: 14),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 38,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -1.2,
-                    color: titleColor,
-                    height: 1.1,
-                  ),
-                ),
+                head,
+                if (trailing != null) ...[
+                  const SizedBox(height: 16),
+                  trailing,
+                ],
               ],
-            ),
-          ),
-          if (link != null) ...[const SizedBox(width: 20), link],
-        ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: head),
+              if (trailing != null) ...[const SizedBox(width: 20), trailing],
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// A musician card, matching the reference: art, badge, name, role, rating, rate.
+/// A musician card, matching the reference: artwork with their initials, a
+/// badge, then the name and the trade line.
 class MusicianCard extends StatelessWidget {
   final Musician musician;
   final String badge;
@@ -95,6 +120,11 @@ class MusicianCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = musician;
+    final trade = [
+      if (m.location.isNotEmpty) m.location,
+      if (m.genres.isNotEmpty) m.genres.first,
+    ].join(' · ');
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
@@ -102,43 +132,65 @@ class MusicianCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                ArtTile(
-                  variant: m.name.length,
-                  height: 212,
-                  width: double.infinity,
-                  label: m.name.isNotEmpty ? m.name[0] : '?',
-                ),
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: MusikaColors.text,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      badge.toUpperCase(),
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.7,
-                        color: MusikaColors.bg,
+            AspectRatio(
+              aspectRatio: 1.06,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ArtTile(variant: m.name.length, radius: BorderRadius.circular(14), rings: true)),
+                  Positioned.fill(
+                    child: Center(
+                      child: Text(
+                        initialsOf(m.name),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 58,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -2,
+                          color: Color(0x3DFFFFFF),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  right: 12,
-                  bottom: 12,
-                  child: CircleAction(icon: Icons.play_arrow_rounded, size: 34),
-                ),
-              ],
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC08120E),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: MusikaColors.accent.withValues(alpha: 0.30)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 4,
+                            height: 4,
+                            decoration: const BoxDecoration(
+                              color: MusikaColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            badge.toUpperCase(),
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                              color: MusikaColors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 13),
             Row(
               children: [
                 Flexible(
@@ -148,51 +200,32 @@ class MusicianCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                       color: MusikaColors.text,
                       letterSpacing: -0.3,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Icon(Icons.verified, size: 14, color: MusikaColors.accent),
+                if (m.available) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: const BoxDecoration(
+                      color: MusikaColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              m.genres.isEmpty ? m.location : m.genres.take(2).join(' • '),
+              trade,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.muted),
-            ),
-            Text(
-              m.location,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.muted),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.star, size: 13, color: m.averageRating == null ? MusikaColors.muted2 : MusikaColors.accent),
-                const SizedBox(width: 5),
-                Text(
-                  m.averageRating == null ? 'New' : '${m.averageRating!.toStringAsFixed(1)} (${m.reviewCount})',
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 12, color: MusikaColors.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(
-                  'From ${formatPeso(m.rateMin)} / gig',
-                  style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.text, fontWeight: FontWeight.w500),
-                ),
-                const Spacer(),
-                const ArrowOut(size: 13),
-              ],
             ),
           ],
         ),

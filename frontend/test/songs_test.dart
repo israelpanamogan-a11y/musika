@@ -131,13 +131,8 @@ void main() {
     expect(find.text('Marco Mendoza'), findsNothing);
   });
 
-  testWidgets('the share band invites artists to publish', (tester) async {
+  testWidgets('the page head invites artists to publish', (tester) async {
     await pumpSongs(tester);
-    expect(find.text('SHARE YOUR SOUND'), findsOneWidget);
-    expect(
-      find.textContaining('Made something worth hearing?'),
-      findsOneWidget,
-    );
     expect(find.widgetWithText(ElevatedButton, 'Publish a song'), findsOneWidget);
   });
 

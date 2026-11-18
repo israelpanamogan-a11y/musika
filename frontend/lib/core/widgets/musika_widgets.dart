@@ -23,6 +23,9 @@ class UserAvatar extends StatelessWidget {
   /// shows something that is not a name (a gig title, say) can pass its own.
   final String? initials;
 
+  /// Draws the thin mint ring (with a gap) used on the dashboard.
+  final bool ring;
+
   const UserAvatar({
     super.key,
     required this.name,
@@ -31,6 +34,7 @@ class UserAvatar extends StatelessWidget {
     this.background,
     this.foreground,
     this.initials,
+    this.ring = false,
   });
 
   String get _initials {
@@ -45,7 +49,7 @@ class UserAvatar extends StatelessWidget {
     final bg = background ?? MusikaColors.accent;
     final diameter = radius * 2;
 
-    return SizedBox(
+    final avatar = SizedBox(
       width: diameter,
       height: diameter,
       child: ClipOval(
@@ -77,6 +81,16 @@ class UserAvatar extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    if (!ring) return avatar;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: MusikaColors.accent.withValues(alpha: 0.55)),
+      ),
+      child: avatar,
     );
   }
 }
@@ -196,21 +210,36 @@ class StatusChip extends StatelessWidget {
       'withdrawn' => 'Withdrawn',
       _ => status,
     };
+    // The reference shows status as a small uppercase pill with a leading
+    // dot, so the state reads at a glance next to a title.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: fg.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fg.withValues(alpha: 0.40)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10.5,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.55,
+              color: fg,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -319,7 +348,34 @@ class FilterDropdown<T> extends StatelessWidget {
       );
 }
 
-Widget pagePadding({required Widget child, double maxWidth = 1240}) => Center(
+/// A destructive action — Cancel gig, Reject, Withdraw — as the reference
+/// draws it: a quiet red-tinted pill that stays secondary to the mint CTA.
+class DangerButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final Key? buttonKey;
+
+  const DangerButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.buttonKey,
+  });
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFFF9296),
+          backgroundColor: const Color(0x1FE5484D),
+          side: const BorderSide(color: Color(0x66E5484D)),
+        ),
+        child: Text(label),
+      );
+}
+
+Widget pagePadding({required Widget child, double maxWidth = 820}) => Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36), child: child),

@@ -185,6 +185,9 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    // A couple of extra beats let the applicants load after the gig arrives.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
   }
 
   group('musician functions', () {
@@ -226,26 +229,25 @@ void main() {
       await pump(tester, const MyGigsScreen(), role: 'client');
       expect(find.text('My gigs'), findsOneWidget);
       expect(find.text('Friday Night Acoustic Set'), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Manage gig'), findsOneWidget);
-      expect(find.widgetWithText(OutlinedButton, 'Edit'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Manage gig'), findsOneWidget);
+      // The card carries one line of facts: place, budget and applicants.
+      expect(find.textContaining('applicant waiting'), findsOneWidget);
     });
 
     testWidgets('can see applicants, accept and reject them', (tester) async {
       await pump(tester, const GigDetailScreen(gigId: 'g1'), role: 'client');
-      expect(find.widgetWithText(ElevatedButton, 'View applicants'), findsOneWidget);
+      // The venue sees its applicants straight away, with no extra tap.
+      // "Applicants" is the fact label and the section heading.
+      expect(find.text('Applicants'), findsNWidgets(2));
+      expect(find.text('1 waiting'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, 'Mark completed'), findsNothing);
       expect(find.widgetWithText(OutlinedButton, 'Cancel gig'), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Edit'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Edit gig'), findsOneWidget);
     });
 
     testWidgets('can accept or reject an applicant', (tester) async {
       await pump(tester, const GigDetailScreen(gigId: 'g1'), role: 'client');
-      final button = find.widgetWithText(ElevatedButton, 'View applicants');
-      expect(button, findsOneWidget);
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('1 waiting'), findsOneWidget);
       expect(find.widgetWithText(ElevatedButton, 'Accept'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, 'Reject'), findsOneWidget);
     });
@@ -269,7 +271,7 @@ void main() {
     testWidgets('can post gigs too', (tester) async {
       await pump(tester, const MyGigsScreen(), role: 'recruiter');
       expect(find.text('My gigs'), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Manage gig'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Manage gig'), findsOneWidget);
     });
   });
 

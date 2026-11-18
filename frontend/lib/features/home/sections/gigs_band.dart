@@ -5,7 +5,8 @@ import '../../../core/api/models.dart';
 import '../../../core/theme/musika_theme.dart';
 import '../../../core/utils/format.dart';
 
-/// The light "gigs" band, mirroring the reference's inverted section.
+/// The light "live opportunities" band: a full-bleed mint section that
+/// inverts the page and lifts the open gigs off the dark canvas.
 class GigsBand extends StatelessWidget {
   final List<Gig> gigs;
   final VoidCallback onBrowseAll;
@@ -16,105 +17,132 @@ class GigsBand extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: MusikaColors.mint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 60, 28, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Eyebrow('Less hustle. More playing.', color: Color(0xFF0F8A4D)),
-                      SizedBox(height: 14),
-                      Text(
-                        'Your next stage is waiting.',
-                        style: TextStyle(
+      padding: const EdgeInsets.fromLTRB(28, 56, 28, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1240),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Eyebrow('Live opportunities', color: Color(0xFF0F8A4D)),
+                          SizedBox(height: 12),
+                          Text(
+                            'Your next stage is waiting.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.2,
+                              color: MusikaColors.mintInk,
+                              height: 1.1,
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                          Text(
+                            'Real opportunities. Clear budgets. No playing for "exposure".',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              color: Color(0xFF5C7A6B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    ElevatedButton(
+                      onPressed: onBrowseAll,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MusikaColors.mintInk,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        textStyle: const TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 38,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: -1.2,
-                          color: MusikaColors.mintInk,
-                          height: 1.1,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: onBrowseAll,
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('Browse all gigs', style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: MusikaColors.mintInk, fontWeight: FontWeight.w600)),
-                        SizedBox(width: 6),
-                        ArrowOut(color: MusikaColors.mintInk, size: 13),
-                      ],
+                      child: const Text('Browse all gigs'),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 28),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final columns = c.maxWidth > 1000 ? 3 : (c.maxWidth > 640 ? 2 : 1);
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: gigs.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 20,
-                    crossAxisSpacing: 20,
-                    mainAxisExtent: 296,
-                  ),
-                  itemBuilder: (_, i) => _GigCard(gig: gigs[i]),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 26),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
-            child: Row(
-              children: [
-                const Icon(Icons.verified_user_outlined, size: 15, color: Color(0xFF5C7A6B)),
-                const SizedBox(width: 9),
-                const Expanded(
-                  child: Text(
-                    'Real opportunities. Clear budgets. No playing for "exposure".',
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Color(0xFF5C7A6B)),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: onBrowseAll,
+                const SizedBox(height: 24),
+                if (gigs.isEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE1EDE6)),
+                    ),
                     child: const Text(
-                      'Looking for talent? Post a gig',
-                      style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.mintInk, fontWeight: FontWeight.w600),
+                      'No gigs are open right now. Check back soon.',
+                      style: TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF5B6B62)),
                     ),
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, c) {
+                      final columns = c.maxWidth > 900 ? 3 : (c.maxWidth > 600 ? 2 : 1);
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: gigs.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 16,
+                          mainAxisExtent: 172,
+                        ),
+                        itemBuilder: (_, i) => _GigCard(gig: gigs[i]),
+                      );
+                    },
                   ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const Text(
+                      'Looking for talent?',
+                      style: TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Color(0xFF5C7A6B)),
+                    ),
+                    const SizedBox(width: 6),
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => context.go('/gigs/new'),
+                        child: const Text(
+                          'Post a gig →',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: MusikaColors.mintInk,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
+        ),
+      );
   }
 }
 
+/// One open gig: title and budget on the same line, the venue underneath,
+/// tags, and the blue arrow the reference uses on the mint band.
 class _GigCard extends StatelessWidget {
   final Gig gig;
   const _GigCard({required this.gig});
@@ -124,7 +152,6 @@ class _GigCard extends StatelessWidget {
     final tags = <String>[
       if (gig.genreNeeded.isNotEmpty) gig.genreNeeded,
       'One night',
-      if (gig.description.isNotEmpty) gig.description.length > 20 ? 'Project' : 'Flexible start',
     ];
 
     return MouseRegion(
@@ -132,104 +159,77 @@ class _GigCard extends StatelessWidget {
       child: GestureDetector(
         onTap: () => context.go('/gigs/${gig.id}'),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: MusikaColors.amber.withValues(alpha: 0.75)),
+            border: Border.all(color: const Color(0xFFE1EDE6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: MusikaColors.mintInk,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      (gig.clientName ?? 'V').substring(0, 1).toUpperCase(),
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      gig.clientName ?? 'Venue',
-                      maxLines: 1,
+                      gig.title,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: Color(0xFF5B6B62)),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                        height: 1.22,
+                        color: MusikaColors.mintInk,
+                      ),
                     ),
                   ),
-                  const Icon(Icons.bookmark_border, size: 17, color: Color(0xFF9DB0A5)),
+                  const SizedBox(width: 12),
+                  Text(
+                    formatPeso(gig.budget),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: MusikaColors.mintInk,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                gig.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: MusikaColors.mintInk,
-                  height: 1.25,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _MetaLine(icon: Icons.calendar_today_outlined, text: formatDateShort(gig.date)),
               const SizedBox(height: 6),
-              _MetaLine(icon: Icons.place_outlined, text: gig.location.isEmpty ? 'Metro Manila' : gig.location),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: tags
-                    .take(3)
-                    .map(
-                      (t) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0xFFD8E9DE)),
-                        ),
-                        child: Text(
-                          t,
-                          style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF41564A)),
-                        ),
-                      ),
-                    )
-                    .toList(),
+              Text(
+                [gig.clientName ?? 'Venue', gig.location].where((s) => s.trim().isNotEmpty).join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Color(0xFF5B6B62)),
               ),
               const Spacer(),
-              Divider(color: MusikaColors.mintBorder),
-              const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          formatPeso(gig.budget),
-                          style: const TextStyle(fontFamily: 'Inter', fontSize: 19, fontWeight: FontWeight.w700, color: MusikaColors.mintInk),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Posted recently',
-                          style: TextStyle(fontFamily: 'Inter', fontSize: 11.5, color: Color(0xFF8BA196)),
-                        ),
-                      ],
+                  for (final t in tags.take(3)) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: const Color(0xFFD8E9DE)),
+                      ),
+                      child: Text(
+                        t,
+                        style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Color(0xFF41564A)),
+                      ),
                     ),
+                    const SizedBox(width: 7),
+                  ],
+                  const Spacer(),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(color: Color(0xFF3B72E8), shape: BoxShape.circle),
+                    child: const Icon(Icons.arrow_outward, size: 15, color: Colors.white),
                   ),
-                  const CircleAction(icon: Icons.arrow_outward, size: 34, background: MusikaColors.blue, foreground: Colors.white),
                 ],
               ),
             ],
@@ -238,26 +238,4 @@ class _GigCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MetaLine extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  const _MetaLine({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Icon(icon, size: 13, color: const Color(0xFF7C8F85)),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: Color(0xFF5B6B62)),
-            ),
-          ),
-        ],
-      );
 }

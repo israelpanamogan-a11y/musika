@@ -162,6 +162,13 @@ String timeAgo(DateTime? when) {
   return formatDateShort(when.toIso8601String());
 }
 
+/// Whether the user has acknowledged the current notifications.
+///
+/// Musika has no notification table to store a read flag on, so the bell
+/// simply quiets down for the rest of the session once the panel is marked
+/// read. New activity still shows up the next time the dashboard loads.
+final notificationsReadProvider = StateProvider<bool>((ref) => false);
+
 /// The panel that drops down when the bell is clicked.
 class NotificationPanel extends StatelessWidget {
   final List<MusikaNotification> items;
@@ -169,58 +176,67 @@ class NotificationPanel extends StatelessWidget {
   final String emptyMessage;
   final ValueChanged<MusikaNotification> onOpen;
 
+  /// Quietens the bell badge. Omitted where there is nothing to clear.
+  final VoidCallback? onMarkAllRead;
+
   const NotificationPanel({
     super.key,
     required this.items,
     required this.waiting,
     required this.emptyMessage,
     required this.onOpen,
+    this.onMarkAllRead,
   });
 
   @override
   Widget build(BuildContext context) {
-    final actionable = items.where((n) => n.actionable).length;
     // The dashboard returns at most ten recent items, so the list is bounded
     // and needs no scrolling - which also keeps it out of the menu's
     // unbounded layout.
     final shown = items.take(8).toList();
 
     return SizedBox(
-      width: 340,
+      width: 360,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
             child: Row(
               children: [
                 const Text(
                   'Notifications',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 14.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
                 ),
                 const Spacer(),
-                if (items.isNotEmpty)
-                  Text(
-                    actionable > 0 ? '$actionable need you' : '${items.length} recent',
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      color: MusikaColors.muted,
+                if (items.isNotEmpty && onMarkAllRead != null)
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: onMarkAllRead,
+                      child: Text(
+                        'Mark all read',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: waiting > 0 ? MusikaColors.accent : MusikaColors.muted,
+                        ),
+                      ),
                     ),
                   ),
               ],
             ),
           ),
-          const Divider(height: 1),
           if (shown.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 22),
               child: Text(
                 emptyMessage,
                 style: const TextStyle(
@@ -232,70 +248,105 @@ class NotificationPanel extends StatelessWidget {
               ),
             )
           else
-            for (final n in shown)
-              InkWell(
-                onTap: () => onOpen(n),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                  child: Row(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final n in shown)
+                    _NotificationRow(item: n, onTap: () => onOpen(n)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One line in the panel: a mint dot, the title with its age on the right,
+/// and the detail underneath - exactly as the reference draws it.
+class _NotificationRow extends StatelessWidget {
+  final MusikaNotification item;
+  final VoidCallback onTap;
+
+  const _NotificationRow({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final age = timeAgo(item.createdAt);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.only(top: 6),
+              decoration: BoxDecoration(
+                color: item.actionable
+                    ? MusikaColors.accent
+                    : MusikaColors.accent.withValues(alpha: 0.65),
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: n.actionable
-                              ? MusikaColors.accentSoft
-                              : MusikaColors.panel,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          n.icon,
-                          size: 15,
-                          color: n.actionable ? MusikaColors.accent : MusikaColors.muted,
-                        ),
-                      ),
-                      const SizedBox(width: 11),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              n.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 13,
-                                fontWeight: n.actionable
-                                    ? FontWeight.w700
-                                    : FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              timeAgo(n.createdAt).isEmpty
-                                  ? n.subtitle
-                                  : '${n.subtitle} · ${timeAgo(n.createdAt)}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                                height: 1.4,
-                                color: MusikaColors.muted,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight:
+                                item.actionable ? FontWeight.w700 : FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
+                      if (age.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        Text(
+                          age,
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11.5,
+                            color: MusikaColors.muted2,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      height: 1.4,
+                      color: MusikaColors.muted,
+                    ),
+                  ),
+                ],
               ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

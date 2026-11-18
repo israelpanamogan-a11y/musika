@@ -63,24 +63,27 @@ async def test_get_musician_404(api):
     assert r.status_code == 404
 
 
-async def test_profile_me_happy_and_forbidden(api):
+async def test_profile_me_happy_and_venue(api):
     await _signup(api, "m@test.ph")
     token = await _login(api, "m@test.ph")
     r = await api.client.get("/api/v1/profile/me", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200, r.text
     assert r.json()["email"] == "m@test.ph"
 
+    # A venue has a profile too: the reference design gives it a My profile
+    # page with name, location and about.
     await _signup(api, "c@test.ph", role="client", name="Bar")
     ctoken = await _login(api, "c@test.ph")
     f = await api.client.get("/api/v1/profile/me", headers={"Authorization": f"Bearer {ctoken}"})
-    assert f.status_code == 403
-    assert f.json()["code"] == "forbidden"
+    assert f.status_code == 200, f.text
+    assert f.json()["name"] == "Bar"
+    assert f.json()["genres"] == []
 
     anon = await api.client.get("/api/v1/profile/me")
     assert anon.status_code == 401
 
 
-async def test_profile_update_happy_and_forbidden(api):
+async def test_profile_update_happy_and_venue(api):
     await _signup(api, "m@test.ph")
     token = await _login(api, "m@test.ph")
     r = await api.client.put("/api/v1/profile/me", json={"name": "New Name", "location": "Cebu", "genres": ["Pop", "R&B"], "bio": "Singer songwriter", "rate_min": "4500", "available": False, "demo_link": "https://youtu.be/x"}, headers={"Authorization": f"Bearer {token}"})
@@ -92,7 +95,26 @@ async def test_profile_update_happy_and_forbidden(api):
     assert body["available"] is False
     assert body["demo_link"] == "https://youtu.be/x"
 
+    # A venue edits its name, location and about, and cannot turn itself into
+    # an artist by sending artist-only fields.
     await _signup(api, "c@test.ph", role="client", name="Bar")
     ctoken = await _login(api, "c@test.ph")
-    f = await api.client.put("/api/v1/profile/me", json={"bio": "x"}, headers={"Authorization": f"Bearer {ctoken}"})
-    assert f.status_code == 403
+    f = await api.client.put(
+        "/api/v1/profile/me",
+        json={
+            "name": "Cafe Lumen",
+            "location": "Manila",
+            "bio": "Live music every Friday.",
+            "genres": ["EDM"],
+            "rate_min": "9999",
+            "available": False,
+        },
+        headers={"Authorization": f"Bearer {ctoken}"},
+    )
+    assert f.status_code == 200, f.text
+    venue = f.json()
+    assert venue["name"] == "Cafe Lumen"
+    assert venue["bio"] == "Live music every Friday."
+    # Artist-only fields were ignored.
+    assert venue["genres"] == []
+    assert venue["available"] is True

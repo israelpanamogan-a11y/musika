@@ -54,12 +54,16 @@ class _MyGigsScreenState extends ConsumerState<MyGigsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PageHead(
+            PageHead(
               eyebrow: 'Your gigs',
               title: 'My gigs',
               subtitle: 'Every gig you posted, and everything waiting on it.',
               titleSize: 44,
-              padding: EdgeInsets.only(bottom: 26),
+              padding: const EdgeInsets.only(bottom: 26),
+              action: ElevatedButton(
+                onPressed: () => context.go('/gigs/new'),
+                child: const Text('Post a gig'),
+              ),
             ),
             FutureBuilder<MusikaPage<Gig>>(
               future: _future,
@@ -116,7 +120,7 @@ class _MyGigsScreenState extends ConsumerState<MyGigsScreen> {
                             _reload();
                           },
                         ),
-                        for (final status in const ['open', 'booked', 'completed'])
+                        for (final status in const ['open', 'booked', 'completed', 'cancelled'])
                           FilterPill(
                             key: Key('filter-$status'),
                             label: status[0].toUpperCase() + status.substring(1),
@@ -155,100 +159,93 @@ class _MyGigCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = gig;
     final applicants = g.applicantCount == 1 ? 'applicant' : 'applicants';
+    // One line of facts, the way the reference reads: place, money, people.
+    final facts = [
+      if (g.location.isNotEmpty) g.location,
+      formatPeso(g.budget),
+      g.applicantCount == 0 ? 'No applicants yet' : '${g.applicantCount} $applicants waiting',
+    ].join(' · ');
+
+    final letter = g.title.isEmpty ? '?' : g.title.substring(0, 1).toUpperCase();
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              g.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            StatusChip(status: g.status),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          facts,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13.5,
+            color: MusikaColors.muted,
+          ),
+        ),
+      ],
+    );
+
+    final manage = OutlinedButton(
+      onPressed: () => context.go('/gigs/${g.id}'),
+      child: const Text('Manage gig'),
+    );
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
         color: MusikaColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: MusikaColors.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final head = Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      g.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      [
-                        if (g.genreNeeded.isNotEmpty) g.genreNeeded,
-                        if (g.location.isNotEmpty) g.location,
-                        if (g.date != null) formatDateShort(g.date),
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        color: MusikaColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
+              UserAvatar(
+                name: g.title,
+                radius: 20,
+                initials: letter,
               ),
-              const SizedBox(width: 12),
-              StatusChip(status: g.status),
+              const SizedBox(width: 16),
+              Expanded(child: details),
             ],
-          ),
-          const SizedBox(height: 12),
-          Row(
+          );
+          if (c.maxWidth < 560) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [head, const SizedBox(height: 14), manage],
+            );
+          }
+          return Row(
             children: [
-              const Icon(Icons.people_outline, size: 15, color: MusikaColors.muted2),
-              const SizedBox(width: 6),
-              Text(
-                '${g.applicantCount} $applicants',
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12.5,
-                  color: MusikaColors.muted,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                formatPeso(g.budget),
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
+              Expanded(child: head),
+              const SizedBox(width: 14),
+              manage,
             ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              ElevatedButton(
-                onPressed: () => context.go('/gigs/${g.id}'),
-                child: const Text('Manage gig'),
-              ),
-              if (g.status == 'open')
-                OutlinedButton(
-                  onPressed: () => context.go('/gigs/${g.id}/edit'),
-                  child: const Text('Edit'),
-                ),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -176,7 +176,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('My gigs'), findsOneWidget);
-    expect(find.text('Post gig'), findsOneWidget);
+    // "Post gig" is both the header pill and the menu item at this width.
+    expect(find.text('Post gig'), findsWidgets);
   });
 
   testWidgets('a musician footer does not offer the forbidden Post a gig link', (tester) async {
@@ -189,8 +190,8 @@ void main() {
     await pumpApp(tester, const DashboardScreen(), role: 'recruiter');
     expect(find.text('Applicants awaiting decision'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Upload photo'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Post a gig'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Find musicians'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Edit profile'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Post a gig'), findsOneWidget);
   });
 
   testWidgets('a completed application offers a direct Review action', (tester) async {
@@ -200,17 +201,16 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'View gig'), findsOneWidget);
   });
 
-  testWidgets('All open gigs really filters on the server', (tester) async {
+  testWidgets('Open only really filters on the server', (tester) async {
     final last = <String, dynamic>{};
     await pumpApp(tester, const GigBoardScreen(), role: 'musician', dio: _dio(lastRequest: last));
-    expect(find.widgetWithText(ElevatedButton, 'All open gigs'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'All open gigs'));
+    expect(find.byKey(const Key('open-only')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-only')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(last['query']['status'], 'open');
-    expect(find.widgetWithText(ElevatedButton, 'All gigs'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'All gigs'));
+    await tester.tap(find.byKey(const Key('open-only')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(last['query'].containsKey('status'), isFalse);

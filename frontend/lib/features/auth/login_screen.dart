@@ -51,16 +51,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => AuthSplit(
-        linkLabel: 'Find gigs and get booked.',
-        linkTarget: '/gigs',
+        eyebrow: 'Welcome back',
+        headline: 'Log in to find your mix.',
         card: AuthCard(
           title: 'Welcome back',
-          subtitle: 'Log in to find your mix.',
-          footer: const AuthFooterLink(
-            prompt: 'New to Musika?',
-            action: 'Join Musika',
-            target: '/signup',
-          ),
+          subtitle: 'New to Musika?',
+          subtitleLink: 'Join Musika',
+          subtitleLinkTarget: '/signup',
           children: [
             Form(
               key: _formKey,
@@ -76,8 +73,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: const TextStyle(fontFamily: 'Inter', fontSize: 14, color: MusikaColors.text),
                       decoration: const InputDecoration(
                         hintText: 'you@example.com',
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 13),
                       ),
                       validator: (v) {
                         final value = v?.trim() ?? '';

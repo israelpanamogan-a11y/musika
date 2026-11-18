@@ -37,6 +37,8 @@ both sides leave a review. Recruiters can also invite musicians directly.
 - Invites: send, accept, decline
 - Reviews: 1–5 rating and comment, only after a gig is completed
 - Role-based dashboards
+- A single design system shared by every screen, built to the supplied
+  high-fidelity mockups (dark canvas, mint accent, pill actions)
 - Flutter web front end (mobile-friendly) and FastAPI + PostgreSQL back end
 - Seed data, automated tests, and documentation
 
@@ -250,10 +252,10 @@ python scripts/feature_audit.py
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 166 passed
+# Expected: No issues found; 167 passed
 
-# Optional: regenerate the visual baselines (homepage, header, footer, gigs, login)
-flutter test tool/render_preview.dart --update-goldens
+# Optional: regenerate the visual baselines (home, inner pages, dashboards, auth)
+flutter test tool/render_preview.dart tool/render_pages.dart tool/render_dashboard.dart tool/render_auth_pages.dart tool/render_profile.dart --update-goldens
 ```
 
 Results and analysis are in `docs/test-report.md`. Manual test cases are in
@@ -382,8 +384,9 @@ These are deliberate scope decisions, not defects:
   prepared in advance is documented in `docs/future-work/`.
 - **No real users.** All data is fictional seed data; see the academic use notice.
 - **No messaging, and no push or email notifications.** The header bell shows
-  what is waiting on you and your recent activity, but it is derived from the
-  dashboard rather than stored as notifications.
+  what is waiting on you, derived from the dashboard's own activity (an invite,
+  an application, a gig) rather than stored as notifications. "Mark all read"
+  quiets the badge for the session.
 - **No identity verification** of musicians or venues.
 - **The rate limiter is in-process**, so it resets when the API restarts and is
   per-instance rather than shared.
@@ -408,7 +411,7 @@ limiter · legal review for the Data Privacy Act · native mobile apps.
 | --- | --- |
 | `docs/diagrams.md` | Use-case, ERD, architecture, and the apply→accept→complete→review flowchart (with PNG exports in `docs/diagrams/`) |
 | `docs/user-manual.md` | Step-by-step guide for each role, with screen references |
-| `docs/manual-test-cases.md` | 25 manual test cases with expected/actual results, plus the usability-test results table |
+| `docs/manual-test-cases.md` | 37 manual test cases with expected/actual results, plus the usability-test results table |
 | `docs/test-report.md` | Automated test results, requirements coverage, and known limitations of the test suite |
 | `docs/usability/` | The complete usability test kit — plan, task scripts, consent form, note sheet, SUS form, results templates, and the script that tabulates the results |
 | `docs/design-system.md` | Front-end design tokens, typography, and page anatomy |

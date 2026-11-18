@@ -49,7 +49,9 @@ class FilterPill extends StatelessWidget {
                   color: ink,
                 ),
               ),
-              if (count != null) ...[
+              // The reference only prints a count once there is something to
+              // count, so an empty filter stays quiet.
+              if (count != null && count! > 0) ...[
                 const SizedBox(width: 7),
                 Text(
                   '$count',

@@ -8,6 +8,7 @@ import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class MusiciansScreen extends ConsumerStatefulWidget {
   const MusiciansScreen({super.key});
@@ -33,17 +34,33 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
     'Classical',
     'DJ',
     'EDM',
+    'Electronic',
+    'Guitar',
     'Hip-hop',
     'House',
+    'Indie',
+    'Jazz',
     'Pop',
     'Producer',
     'R&B',
+    'Session',
     'Vocalist',
   ];
 
+  bool _preset = false;
+
+  /// The home page's search panel and genre pills arrive as query
+  /// parameters, so seed the filters from the URL on the first build.
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_preset) return;
+    _preset = true;
+    final params = GoRouterState.of(context).uri.queryParameters;
+    if (params['q'] != null) _q.text = params['q']!;
+    if (params['location'] != null) _location.text = params['location']!;
+    final genre = params['genre'] ?? '';
+    if (_genres.contains(genre)) _genre = genre;
     _reload();
   }
 
@@ -81,30 +98,13 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ---- Page head -----------------------------------------------------
-            const Eyebrow('The people behind the sound'),
-            const SizedBox(height: 12),
-            const Text(
-              'Find your kind of sound.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 40,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -1.3,
-                color: MusikaColors.text,
-                height: 1.08,
-              ),
+            const PageHead(
+              eyebrow: 'The people behind the sound',
+              title: 'Find your kind of sound.',
+              subtitle:
+                  'Discover independent musicians across the Philippines. Meet someone great together.',
+              padding: EdgeInsets.only(bottom: 26),
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'Discover independent musicians across the Philippines. Meet someone great together.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14.5,
-                height: 1.5,
-                color: MusikaColors.muted,
-              ),
-            ),
-            const SizedBox(height: 26),
 
             // ---- Filter panel ---------------------------------------------------
             Container(
@@ -116,7 +116,7 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  final wide = c.maxWidth > 780;
+                  final wide = c.maxWidth > 660;
                   final search = _Field(
                     label: 'Musician',
                     child: TextField(
@@ -265,7 +265,7 @@ class _MusiciansScreenState extends ConsumerState<MusiciansScreen> {
                   children: [
                     LayoutBuilder(
                       builder: (context, c) {
-                        final columns = c.maxWidth > 820 ? 2 : 1;
+                        final columns = c.maxWidth > 640 ? 2 : 1;
                         return GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),

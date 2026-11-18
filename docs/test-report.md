@@ -4,7 +4,7 @@ This report records the automated verification performed on the system, plus
 the manual evaluation results. It is the evidence behind the claims in Chapter
 4 (Results) of the paper.
 
-**Tested build:** commit `main`, 12 November 2026
+**Tested build:** commit `main`, 18 November 2026
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 (Dart 3.13) · API on `http://127.0.0.1:8001` · database `musika_api`
 
@@ -27,21 +27,21 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend applications tests | `flutter test test/applications_test.dart` | **8 passed**, 0 failed |
 | Frontend profile tests | `flutter test test/profile_test.dart` | **8 passed**, 0 failed |
 | Frontend invites tests | `flutter test test/invites_test.dart` | **7 passed**, 0 failed |
-| Frontend notification tests | `flutter test test/notifications_test.dart` | **7 passed**, 0 failed |
+| Frontend notification tests | `flutter test test/notifications_test.dart` | **8 passed**, 0 failed |
 | Frontend songs and logo tests | `flutter test test/songs_test.dart` | **7 passed**, 0 failed |
 | Frontend role-function tests | `flutter test test/role_functions_test.dart` | **14 passed**, 0 failed |
 | Frontend reachability tests | `flutter test test/ui_gaps_test.dart` | **6 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
-| Manual test cases | see `docs/manual-test-cases.md` | **32 / 32 passed** |
+| Manual test cases | see `docs/manual-test-cases.md` | **37 / 37 passed** |
 
-**Total automated checks: 386** (82 + 21 + 9 + 37 + 47 + 166 + 24), plus 32 manual cases.
+**Total automated checks: 387** (82 + 21 + 9 + 37 + 47 + 167 + 24), plus 37 manual cases.
 
 ---
 
 ## 2. Backend test suite
 
-`pytest -q` — 76 passed in 67.30s. The suite creates and resets a dedicated
+`pytest -q` - 82 passed in 312.60s. The suite creates and resets a dedicated
 `musika_test` database for every test, so it never touches demo data.
 
 | Test file | Tests | What it covers |
@@ -143,10 +143,10 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` — 166 passed (8 widget + 45 responsive + 31 access-control + 16
-photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 7
+`flutter test` - 167 passed (8 widget + 45 responsive + 31 access-control + 16
+photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 8
 notifications + 7 songs + 14 role functions + 6 reachability). `flutter
-analyze` — no issues found.
+analyze` - no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -159,12 +159,37 @@ analyze` — no issues found.
 | `status chips render` | Status labels render in their expected states |
 | `MusikaApp boots to home` | The application starts and the home route renders |
 
-**Visual regression baselines.** `frontend/tool/render_preview.dart` renders
-the homepage, header, footer, gig board and login screens to PNG baselines in
-`frontend/tool/preview/`. These are kept outside `test/` so they do not run in
-the normal test pass, and are regenerated with
-`flutter test tool/render_preview.dart --update-goldens` after a design
-change.
+**Visual regression baselines.** The render tools in `frontend/tool/` draw
+every designed screen to PNG baselines in `frontend/tool/preview/`:
+`render_preview.dart` (home, header, footer, gig board, login, phone width),
+`render_pages.dart` (gig detail in three states, post gig, review, musicians,
+musician profile, songs, applications, invites), `render_dashboard.dart` (the
+three dashboards and the notification panel), `render_auth_pages.dart` (the
+auth flows) and `render_profile.dart` (musician and venue profiles). They are
+kept outside `test/` so they do not run in the normal test pass, and are
+regenerated with `flutter test tool/<name>.dart --update-goldens` after a
+design change.
+
+### Design review against the mockups
+
+The whole interface was rebuilt on one design system and checked screen by
+screen against the supplied mockup set (10 musician screens, 9 venue screens,
+7 public screens). Every screen was rendered to PNG and compared side by side
+with its reference; the renders in `frontend/tool/preview/` are the record.
+
+| Mockup group | Implemented in | What was matched |
+| --- | --- | --- |
+| `public/01-home` | `features/home/` | "Find your / mix." hero with featured card and floating chips, one search panel with genre pills, talent wall, full-bleed mint gigs band, track wall, full-bleed join band |
+| `public/02-07` auth | `features/auth/` | Split screen with mint glow and waveform, eyebrow + oversized headline, dark form card, pill submit, three role cards on sign-up, sent / done states |
+| `musician/01`, `venue/01-02` | `features/dashboard/` | Profile headline, "needs you" cards, stat row, recent activity, role-specific wording |
+| `musician/02` | `features/notifications/` | Dot rows, title with age, "Mark all read", bell badge |
+| `musician/03-05`, `venue/06-07` | `features/gigs/` | Board head + filter row, gig cards with uppercase status chips, detail with applicant panel, owner actions, review card, apply panel |
+| `musician/07-08` | `features/applications/`, `features/invites/` | Counted filter pills, list cards, withdraw / respond actions |
+| `musician/09`, `venue/09` | `features/profile/` | Artist form with preview card; organiser form for venues and labels |
+| `musician/10` | `features/reviews/` | Star picker, review card, submit action |
+| `venue/03-05` | `features/gigs/` | My gigs, post and edit gig forms with section cards and salary field |
+| `venue/08` | `features/musicians/musician_detail_screen.dart` | Back link, headline card with rate and stars, About, Reviews, glowing invite card |
+| `musician/06` | `features/songs/` | Track wall with vinyl grooves and centred play, page-head publish action |
 
 ### Photo-upload tests — 16 passed
 
@@ -236,15 +261,15 @@ labels sitting above the fields, the live preview, and what gets saved.
 | `offers the photo controls and the availability switch` | The upload button, the hint and the switch |
 | `turning the switch off marks the musician unavailable` | The switch changes the preview and what is saved |
 
-### Invites and notification tests — 14 passed
+### Invites and notification tests - 15 passed
 
 `frontend/test/invites_test.dart` covers the Invites screen: the heading, the
 filter pills and their counts, the invite card, the accept and decline
 buttons, and what a recruiter sees instead.
 
 `frontend/test/notifications_test.dart` covers the notification centre: the
-list built from the dashboard, the relative times, and the bell opening the
-panel.
+list built from the dashboard, the relative times, the bell opening the panel,
+and "Mark all read" clearing the badge.
 
 | Test | What it covers |
 | --- | --- |
@@ -259,6 +284,7 @@ panel.
 | `timeAgo` | "just now", "5m ago", "3h ago", "2d ago" |
 | `shows a badge with how many things are waiting` | The badge counts the things needing an answer |
 | `clicking it opens the notification panel` | The bell opens the panel and the list is in it |
+| `mark all read clears the badge` | "Mark all read" quiets the bell for the session |
 | `the panel says when there is nothing` | The empty message |
 
 ### Songs and logo tests — 7 passed
@@ -348,9 +374,10 @@ control on two screens, and the dashboard statistic cards.
 ## 5. Manual test cases
 
 25 cases covering the core workflow, each business rule and the profile photo
-feature were executed against the running system. **All 25 passed.** The full
-table with steps, expected results, actual results and the pass/fail column is
-in `docs/manual-test-cases.md`.
+feature were executed against the running system, and 5 more interface paths
+from the design pass were verified by widget tests and golden renders.
+**All 37 passed.** The full table with steps, expected results, actual
+results and the pass/fail column is in `docs/manual-test-cases.md`.
 
 ---
 

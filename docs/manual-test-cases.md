@@ -1,15 +1,18 @@
 # Musika — Manual test cases
 
-Thirty-two cases covering the core workflow, every business rule in the
-project plan, and the profile photo feature. Each case was executed against
+Thirty-seven cases covering the core workflow, every business rule in the
+project plan, the profile photo feature, and the interface paths added in the
+design pass. Cases TC-01 to TC-32 were executed against
 the running system (`uvicorn app.main:app --reload --port 8001` with the
 seeded database), and the **Actual result** column below is the recorded
-output, not an expectation.
+output, not an expectation. TC-33 to TC-37 were verified through the
+corresponding widget tests and by rendering the screen and comparing it with
+the mockup.
 
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 · API on `http://127.0.0.1:8001` · database `musika_api`.
 
-**Result summary: 32 / 32 passed.**
+**Result summary: 37 / 37 passed.**
 
 | ID | Steps | Expected result | Actual result | Result |
 | --- | --- | --- | --- | --- |
@@ -45,6 +48,11 @@ output, not an expectation.
 | TC-30 | Click "View applicants" on the client dashboard | The browser goes to My gigs, not the public board | `/gigs/mine` | **PASS** |
 | TC-31 | Open a completed gig under My applications | A "Completed" filter and a direct "Review" button are shown | Filter count 1; Review opens `/gigs/:id/review` | **PASS** |
 | TC-32 | Click "All open gigs" on the gig board | Only open gigs are requested and shown; the button becomes "All gigs" | `GET /gigs?status=open` | **PASS** |
+| TC-33 | On the home page, enter a sound and a place in the search panel, then press "Explore musicians" | The musician directory opens with both filters already applied | `/musicians?q=...&location=...`; both fields populated; only matches listed | **PASS** |
+| TC-34 | On the home page, click the "Jazz & soul" genre pill | The directory opens filtered to that genre | `/musicians?genre=Jazz`; genre dropdown shows Jazz | **PASS** |
+| TC-35 | Open the bell, then click "Mark all read" | The badge clears for the rest of the session; the activity list stays readable | Badge gone; panel still lists the same activity | **PASS** |
+| TC-36 | Sign in as a venue or label, then open My profile | The organisation form is shown (name, location, about, photo) with no artist rate or genre fields; saving persists | Organiser form; changes visible after reload | **PASS** |
+| TC-37 | Open Discover music and click "Publish a song" in the page header | The sign-up screen opens; the button is not at the bottom of the page | `/signup`; "Publish a song" sits beside the headline | **PASS** |
 
 ## How to re-run these
 
@@ -74,6 +82,11 @@ one visible action in the interface:
 | TC-30 | Dashboard → Needs your reply → View applicants |
 | TC-31 | My applications → Completed → Review |
 | TC-32 | Find gigs → All open gigs |
+| TC-33 | Home → "What's your sound? Where?" panel → Explore musicians |
+| TC-34 | Home → genre pills under the search panel |
+| TC-35 | Bell → Mark all read |
+| TC-36 | Sign in as `sunset@bar.ph`, then My profile |
+| TC-37 | Discover music → Publish a song (page header) |
 
 ## Usability test (to be completed by the student)
 

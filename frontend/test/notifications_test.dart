@@ -191,6 +191,18 @@ void main() {
       expect(find.text('Application for Friday Night Acoustic Set'), findsOneWidget);
     });
 
+    testWidgets('mark all read clears the badge', (tester) async {
+      await pumpShell(tester);
+      expect(find.text('2'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.notifications_none));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2'), findsNothing);
+    });
+
     testWidgets('the panel says when there is nothing', (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;

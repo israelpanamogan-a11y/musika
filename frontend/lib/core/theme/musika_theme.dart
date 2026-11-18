@@ -117,7 +117,7 @@ ThemeData musikaTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.all(Radius.circular(18)),
         side: BorderSide(color: MusikaColors.border),
       ),
     ),
@@ -136,18 +136,20 @@ ThemeData musikaTheme() {
       style: ElevatedButton.styleFrom(
         backgroundColor: MusikaColors.accent,
         foregroundColor: MusikaColors.accentInk,
-        elevation: 0,
+        elevation: 6,
+        shadowColor: const Color(0x6600E5A0),
         shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 15),
         textStyle: _t(14.5, weight: FontWeight.w600).withWeight(FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: MusikaColors.text,
+        backgroundColor: MusikaColors.panel,
         side: const BorderSide(color: MusikaColors.border),
         shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
         textStyle: _t(14.5, weight: FontWeight.w600).withWeight(FontWeight.w600),
       ),
     ),

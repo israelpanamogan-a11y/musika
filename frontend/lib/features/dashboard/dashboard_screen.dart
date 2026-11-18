@@ -13,6 +13,7 @@ import '../../core/api/models.dart';
 import '../../core/api/photo_service.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/decorations.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
 
@@ -226,8 +227,10 @@ class _DashboardBody extends StatelessWidget {
           runSpacing: 12,
           children: [
             ElevatedButton(
-              onPressed: () => context.go('/gigs'),
-              child: const Text('Browse gigs'),
+              onPressed: () => context.go(
+                role == 'musician' ? '/gigs' : '/gigs/new',
+              ),
+              child: Text(role == 'musician' ? 'Browse gigs' : 'Post a gig'),
             ),
             OutlinedButton(
               onPressed: () => context.go('/musicians'),
@@ -306,6 +309,7 @@ class _ProfileCard extends StatelessWidget {
                   photoUrl: p?.photoUrl,
                   name: name,
                   radius: 28,
+                  ring: true,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -421,30 +425,9 @@ class _ProfileCard extends StatelessWidget {
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: busy
-                      ? null
-                      : () => context.go(
-                            switch (role) {
-                              'musician' => '/profile/me',
-                              'client' => '/gigs/new',
-                              'recruiter' => '/gigs/new',
-                              _ => '/musicians',
-                            },
-                          ),
-                  child: Text(
-                    switch (role) {
-                      'musician' => 'Edit profile',
-                      'client' => 'Post a gig',
-                      'recruiter' => 'Post a gig',
-                      _ => 'Find musicians',
-                    },
-                  ),
+                  onPressed: busy ? null : () => context.go('/profile/me'),
+                  child: const Text('Edit profile'),
                 ),
-                if (role == 'recruiter')
-                  TextButton(
-                    onPressed: busy ? null : () => context.go('/musicians'),
-                    child: const Text('Find musicians'),
-                  ),
                 if (p?.photoUrl != null)
                   TextButton(
                     onPressed: busy ? null : onRemovePhoto,
@@ -570,12 +553,12 @@ class _StatGrid extends StatelessWidget {
           _Stat('Reviews', '${dashboard.get("review_count") ?? 0}', Icons.chat_bubble_outline),
         ],
       'client' => [
+          _Stat('Total gigs', '${dashboard.get("gigs_total") ?? 0}', Icons.library_music_outlined),
           _Stat('Open gigs', '${dashboard.get("gigs_open") ?? 0}', Icons.mic_outlined),
           _Stat('Applicants awaiting decision', '${dashboard.get("applicants_awaiting_decision") ?? 0}', Icons.people_outline),
           _Stat('Booked gigs', '${dashboard.get("gigs_booked") ?? 0}', Icons.check_circle_outline),
           _Stat('Completed gigs', '${dashboard.get("gigs_completed") ?? 0}', Icons.flag_outlined),
           _Stat('Cancelled gigs', '${dashboard.get("gigs_cancelled") ?? 0}', Icons.cancel_outlined),
-          _Stat('Total gigs', '${dashboard.get("gigs_total") ?? 0}', Icons.library_music_outlined),
         ],
       _ => [
           _Stat('Invites sent', '${dashboard.get("invites_sent") ?? 0}', Icons.send_outlined),
@@ -599,7 +582,7 @@ class _StatGrid extends StatelessWidget {
         crossAxisCount: columns,
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        mainAxisExtent: 150,
+        mainAxisExtent: 168,
       ),
       itemBuilder: (_, i) => _StatCard(stat: stats[i]),
     );
@@ -628,7 +611,24 @@ class _StatCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(stat.icon, size: 22, color: MusikaColors.accent),
+              Row(
+                children: [
+                  // The icon sits in a small bordered tile, with a sparkline
+                  // in the opposite corner, as in the reference.
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: MusikaColors.bgSoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: MusikaColors.border),
+                    ),
+                    child: Icon(stat.icon, size: 18, color: MusikaColors.accent),
+                  ),
+                  const Spacer(),
+                  const SparkLine(),
+                ],
+              ),
               const SizedBox(height: 14),
               Text(
                 stat.value,
@@ -704,12 +704,13 @@ class _ActivityRow extends StatelessWidget {
     final type = (item['type'] ?? '').toString();
     final status = (item['status'] ?? '').toString();
     final rawTitle = (item['title'] ?? '').toString();
+    final apiSubtitle = (item['subtitle'] ?? '').toString();
 
     final (String title, String subtitle) = switch (type) {
-      'invite' => ('Invite from $rawTitle', 'Invite'),
-      'application' => (rawTitle, 'Application'),
-      'gig' => (rawTitle, 'Gig'),
-      _ => (rawTitle, type),
+      'invite' => ('Invite from $rawTitle', apiSubtitle.isEmpty ? 'Invite' : apiSubtitle),
+      'application' => (rawTitle, apiSubtitle.isEmpty ? 'Application' : apiSubtitle),
+      'gig' => (rawTitle, apiSubtitle.isEmpty ? 'Gig' : apiSubtitle),
+      _ => (rawTitle, apiSubtitle.isEmpty ? type : apiSubtitle),
     };
 
     return Padding(

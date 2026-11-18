@@ -136,7 +136,7 @@ void main() {
   testWidgets('shows only the invites that are waiting', (tester) async {
     await pumpInvites(tester);
     expect(find.text('Star Label PH'), findsOneWidget);
-    expect(find.text('Invite for you'), findsOneWidget);
+    expect(find.text('Recruiter / Label'), findsOneWidget);
     expect(
       find.text('We want you for our label showcase in November.'),
       findsOneWidget,
@@ -176,7 +176,7 @@ void main() {
   testWidgets('a recruiter sees the invites they sent', (tester) async {
     await pumpInvites(tester, role: 'recruiter');
     expect(find.text('Invites you sent. See who said yes.'), findsOneWidget);
-    expect(find.text('You sent this invite'), findsOneWidget);
+    expect(find.text('Musician'), findsOneWidget);
     // A recruiter cannot accept on the musician's behalf.
     expect(find.widgetWithText(ElevatedButton, 'Accept'), findsNothing);
   });

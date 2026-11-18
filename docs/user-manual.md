@@ -3,8 +3,7 @@
 A short guide for each role. Every account below is seeded demo data; the
 password for all of them is `password123`.
 
-> Screenshots live in `docs/screenshots/` and the visual baselines in
-> `frontend/tool/preview/`.
+> Screenshots of the designed screens live in `frontend/tool/preview/`.
 
 ---
 
@@ -44,11 +43,18 @@ printed in the API terminal window (email delivery is not configured). The
 link opens **/reset-password**, where you set a new password. Resetting a
 password also signs out all other devices.
 
-**The bell** — click the bell in the top bar to see what is waiting on you.
+**The bell** - click the bell in the top bar to see what is waiting on you.
 The badge counts the things that still need an answer: an invite to reply to,
 an application waiting on a decision, a gig waiting for a musician. The panel
-below it lists your recent activity as well — an invite, an application or a
-gig, with how long ago it happened. Click any line to go straight to it.
+below it lists your recent activity as well - an invite, an application or a
+gig, with how long ago it happened. Click any line to go straight to it, or
+click **Mark all read** to quiet the badge until something new happens.
+
+**Your profile** - every role has one. *My profile* in the top bar opens it.
+Musicians fill in the full artist profile (genres, bio, rate, demo link,
+availability); a venue or label gets the shorter form - name, location, about
+text - plus the same photo uploader. The card on the right previews what other
+people see.
 
 ---
 
@@ -178,8 +184,8 @@ gigs, waiting invites, and your average rating and review count.
   **Electronic** or **Punk / Soul**.
 - **Each card** shows the artwork, a play button, the genre, the track title
   and the artist. Click a card to open that artist's profile.
-- **Publish a song** at the bottom takes you to sign up — publishing is open
-  to any musician on Musika.
+- **Publish a song** in the page header takes you to sign up - publishing is
+  open to any musician on Musika.
 
 Audio hosting is a later phase, so the tracks currently use placeholder
 artwork and titles with the real artist names behind them.
@@ -290,7 +296,7 @@ file, and it uploads straight away. **Remove** clears it.
 
 | Screen | Route | What it is for |
 | --- | --- | --- |
-| Home | `/` | Hero, search strip, featured talent, open gigs, music, sign-up call to action |
+| Home | `/` | Hero, the find-your-people search panel with genre pills, featured talent, open gigs, music, sign-up call to action |
 | Sign up | `/signup` | Create an account with a role |
 | Log in | `/login` | Sign in |
 | Forgot password | `/forgot-password` | Request a reset link |
@@ -304,7 +310,7 @@ file, and it uploads straight away. **Remove** clears it.
 | Discover music | `/songs` | Browse tracks from the community |
 | Dashboard | `/dashboard` | Role-specific counts, recent activity, and your photo |
 | My applications | `/applications/mine` | Track and withdraw applications |
-| My profile | `/profile/me` | Edit your musician profile and upload your photo |
+| My profile | `/profile/me` | Edit your profile and upload your photo - artist fields for musicians, name / location / about for venues and labels |
 | Invites | `/invites/mine` | Accept or decline invites |
 
 ---

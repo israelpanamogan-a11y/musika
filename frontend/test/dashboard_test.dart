@@ -156,9 +156,9 @@ void main() {
 
     expect(find.text('At a glance'), findsOneWidget);
     expect(find.text('Pending applications'), findsOneWidget);
-    // "Accepted" is both a stat label and a status pill, so the label is
-    // matched by its position rather than by text alone.
-    expect(find.text('Accepted'), findsNWidgets(2));
+    expect(find.text('Accepted'), findsOneWidget);
+    // The status pill is uppercase in the design.
+    expect(find.text('ACCEPTED'), findsOneWidget);
     expect(find.text('Rejected'), findsOneWidget);
     expect(find.text('Upcoming booked gigs'), findsOneWidget);
     expect(find.text('Average rating'), findsOneWidget);
@@ -197,8 +197,8 @@ void main() {
     expect(find.text('Application'), findsOneWidget);
     expect(find.text('Invite from Star Label PH'), findsOneWidget);
     expect(find.text('Invite'), findsOneWidget);
-    expect(find.text('Accepted'), findsNWidgets(2));
-    expect(find.text('Sent'), findsOneWidget);
+    expect(find.text('ACCEPTED'), findsOneWidget);
+    expect(find.text('SENT'), findsOneWidget);
   });
 
   testWidgets('an activity row shows initials from the first two words',
@@ -217,11 +217,13 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'Edit profile'), findsOneWidget);
   });
 
-  testWidgets('a client is offered to post a gig instead of edit a profile',
+  testWidgets('a client edits its venue profile and can post a gig',
       (tester) async {
     await pumpDashboard(tester, data: _client, role: 'client');
 
     expect(find.widgetWithText(ElevatedButton, 'Upload photo'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Post a gig'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Edit profile'), findsOneWidget);
+    // The main action at the foot of the page is posting a gig.
+    expect(find.widgetWithText(ElevatedButton, 'Post a gig'), findsOneWidget);
   });
 }

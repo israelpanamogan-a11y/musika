@@ -106,7 +106,7 @@ async def get_dashboard(
 
         recent_apps = (
             await db.execute(
-                select(Application.id, Application.status, Gig.title, Application.created_at)
+                select(Application.id, Application.status, Gig.title, Application.created_at, Application.message)
                 .join(Gig, Gig.id == Application.gig_id)
                 .where(Application.musician_id == uid)
                 .order_by(Application.created_at.desc())
@@ -123,10 +123,30 @@ async def get_dashboard(
             )
         ).all()
         recent = [
-            {"type": "application", "id": str(aid), "status": s, "title": t, "created_at": c}
-            for aid, s, t, c in recent_apps
+            {
+                "type": "application",
+                "id": str(aid),
+                "status": s,
+                "title": t,
+                # The opening of what the musician wrote, as the reference
+                # shows it under each row.
+                "subtitle": (m or "").strip()[:60] or "No message",
+                "created_at": c,
+            }
+            for aid, s, t, c, m in recent_apps
         ] + [
-            {"type": "invite", "id": str(iid), "status": s, "title": t, "created_at": c}
+            {
+                "type": "invite",
+                "id": str(iid),
+                "status": s,
+                "title": t,
+                "subtitle": {
+                    "sent": "Waiting for your answer",
+                    "accepted": "You accepted this invite",
+                    "declined": "You declined this invite",
+                }.get(s, "Invite"),
+                "created_at": c,
+            }
             for iid, s, t, c in recent_invites
         ]
         # The recruiter who is waiting on the musician's answer.
@@ -181,10 +201,39 @@ async def get_dashboard(
                 .limit(5)
             )
         ).all()
-        recent = [
-            {"type": "gig", "id": str(gid), "status": s, "title": t, "created_at": c}
-            for gid, t, s, c in recent_gigs
-        ]
+        recent = []
+        if recent_gigs:
+            pending_by_gig = dict(
+                (
+                    await db.execute(
+                        select(Application.gig_id, func.count(Application.id))
+                        .where(
+                            Application.gig_id.in_([g[0] for g in recent_gigs]),
+                            Application.status == "pending",
+                        )
+                        .group_by(Application.gig_id)
+                    )
+                ).all()
+            )
+            for gid, t, s, c in recent_gigs:
+                waiting = int(pending_by_gig.get(gid, 0))
+                people = (
+                    "1 applicant waiting"
+                    if waiting == 1
+                    else f"{waiting} applicants waiting"
+                    if waiting
+                    else "No applicants yet"
+                )
+                recent.append(
+                    {
+                        "type": "gig",
+                        "id": str(gid),
+                        "status": s,
+                        "title": t,
+                        "subtitle": f"My {s} gig · {people}" if s == "open" else s.capitalize(),
+                        "created_at": c,
+                    }
+                )
         # The musician waiting on the venue's decision, and which gig it is for.
         pending_applicant = (
             await db.execute(
@@ -251,7 +300,18 @@ async def get_dashboard(
             )
         ).all()
         recent = [
-            {"type": "invite", "id": str(iid), "status": s, "title": n, "created_at": c}
+            {
+                "type": "invite",
+                "id": str(iid),
+                "status": s,
+                "title": n,
+                "subtitle": {
+                    "sent": "Waiting for their answer",
+                    "accepted": "They accepted",
+                    "declined": "They declined",
+                }.get(s, "Invite"),
+                "created_at": c,
+            }
             for iid, s, n, c in recent_invites
         ]
         # The musician who has not answered the invite yet.

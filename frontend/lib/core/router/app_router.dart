@@ -36,7 +36,7 @@ bool _requiresAuth(String loc) =>
     // checks that, but the form itself should not be open to anonymous users.
     loc.contains('/review');
 
-bool _requiresMusician(String loc) => loc.startsWith('/profile/me') || loc.startsWith('/applications/mine');
+bool _requiresMusician(String loc) => loc.startsWith('/applications/mine');
 
 bool _requiresPoster(String loc) =>
     loc.startsWith('/gigs/new') || loc.startsWith('/gigs/mine') || loc.contains('/edit');

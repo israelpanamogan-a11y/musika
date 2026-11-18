@@ -4,6 +4,7 @@ library;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
@@ -63,7 +64,7 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
 
   @override
   Widget build(BuildContext context) => pagePadding(
-        maxWidth: 820,
+        maxWidth: 1180,
         child: FutureBuilder<MusikaPage<Musician>>(
           future: _artists,
           builder: (context, snap) {
@@ -82,12 +83,17 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const PageHead(
+                PageHead(
                   eyebrow: 'Fresh from the community',
                   title: 'Discover music',
                   subtitle: 'Original tracks from independent artists on Musika. Your next favorite starts here.',
                   titleSize: 44,
-                  padding: EdgeInsets.only(bottom: 26),
+                  padding: const EdgeInsets.only(bottom: 26),
+                  action: ElevatedButton(
+                    key: const Key('publishSong'),
+                    onPressed: () => context.go('/signup'),
+                    child: const Text('Publish a song'),
+                  ),
                 ),
 
                 // --- the genre pills -------------------------------------
@@ -114,9 +120,6 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
                   )
                 else
                   _SongGrid(artists: _visible(artists)),
-
-                const SizedBox(height: 26),
-                const ShareSoundBand(bordered: true),
               ],
             );
           },
@@ -145,8 +148,10 @@ class _SongGrid extends StatelessWidget {
         // fixed height otherwise, so the card never grows past its slot.
         final square = columns == 4;
         final double? artworkHeight = square ? null : (columns == 2 ? 220.0 : 240.0);
-        // Card height = the artwork plus the text block and the padding.
-        final extent = square ? 276.0 : artworkHeight! + 116;
+        // A square card is the artwork plus the text block and the padding,
+        // so its height follows the column width rather than a fixed number.
+        final cellWidth = (c.maxWidth - (columns - 1) * 16) / columns;
+        final extent = square ? cellWidth + 82 : artworkHeight! + 126;
 
         return GridView.builder(
           shrinkWrap: true,

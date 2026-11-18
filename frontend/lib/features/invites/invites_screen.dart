@@ -11,6 +11,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/decorations.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
@@ -204,13 +205,14 @@ class _InviteCard extends StatelessWidget {
         : (invite.musicianName ?? 'Musician');
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: MusikaColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: waiting ? const Color(0x4D00E5A0) : MusikaColors.border,
         ),
+        boxShadow: waiting ? accentGlow(opacity: 0.12, blur: 28) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,7 +220,7 @@ class _InviteCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              UserAvatar(name: name, radius: 20, initials: initialsOf(name)),
+              UserAvatar(name: name, radius: 24, initials: initialsOf(name)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -231,17 +233,17 @@ class _InviteCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 15.5,
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      isMusician ? 'Invite for you' : 'You sent this invite',
+                      isMusician ? 'Recruiter / Label' : 'Musician',
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 12.5,
+                        fontSize: 13,
                         color: MusikaColors.muted,
                       ),
                     ),

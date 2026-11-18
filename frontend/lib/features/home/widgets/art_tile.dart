@@ -10,6 +10,10 @@ class ArtTile extends StatelessWidget {
   final double? width;
   final String? label;
   final BorderRadius? radius;
+
+  /// Draws the faint vinyl grooves the reference puts on artist and song art.
+  final bool rings;
+
   const ArtTile({
     super.key,
     required this.variant,
@@ -17,6 +21,7 @@ class ArtTile extends StatelessWidget {
     this.width,
     this.label,
     this.radius,
+    this.rings = false,
   });
 
   static const _gradients = <List<Color>>[
@@ -43,20 +48,59 @@ class ArtTile extends StatelessWidget {
         ),
         border: Border.all(color: MusikaColors.borderSoft),
       ),
-      child: label == null
-          ? null
-          : Center(
-              child: Text(
-                label!,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 46,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0x66FFFFFF),
-                  height: 1,
+      child: ClipRRect(
+        borderRadius: radius ?? BorderRadius.circular(14),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (rings) const CustomPaint(painter: _GroovesPainter()),
+            if (label != null)
+              Center(
+                child: Text(
+                  label!,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 46,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0x66FFFFFF),
+                    height: 1,
+                  ),
                 ),
               ),
-            ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// Concentric vinyl grooves, painted rather than shipped as an image.
+class _GroovesPainter extends CustomPainter {
+  const _GroovesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.46);
+    final maxR = size.longestSide * 0.62;
+
+    canvas.drawCircle(
+      center,
+      maxR,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [Colors.white.withValues(alpha: 0.08), Colors.transparent],
+        ).createShader(Rect.fromCircle(center: center, radius: maxR)),
+    );
+
+    final groove = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.055);
+    for (double r = 14; r < maxR; r += 14) {
+      canvas.drawCircle(center, r, groove);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

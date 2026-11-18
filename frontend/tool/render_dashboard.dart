@@ -45,10 +45,10 @@ const _musician = {
   'reply_needed_from': 'Star Label PH',
   'reply_needed_context': null,
   'recent_activity': [
-    {'type': 'application', 'id': 'a1', 'status': 'accepted', 'title': 'AUDIT loop gig'},
-    {'type': 'application', 'id': 'a2', 'status': 'accepted', 'title': 'ACCEPTANCE Friday Acoustic'},
-    {'type': 'application', 'id': 'a3', 'status': 'pending', 'title': 'Friday Night Acoustic Set'},
-    {'type': 'invite', 'id': 'i1', 'status': 'sent', 'title': 'Star Label PH'},
+    {'type': 'application', 'id': 'a1', 'status': 'accepted', 'title': 'AUDIT loop gig', 'created_at': '2026-11-18T06:00:00Z'},
+    {'type': 'application', 'id': 'a2', 'status': 'accepted', 'title': 'ACCEPTANCE Friday Acoustic', 'created_at': '2026-11-18T05:00:00Z'},
+    {'type': 'application', 'id': 'a3', 'status': 'pending', 'title': 'Friday Night Acoustic Set', 'created_at': '2026-11-17T10:00:00Z'},
+    {'type': 'invite', 'id': 'i1', 'status': 'sent', 'title': 'Star Label PH', 'created_at': '2026-11-17T09:00:00Z'},
   ],
 };
 
@@ -130,6 +130,8 @@ Future<void> _render(
   required Map<String, dynamic> dashboard,
   required MusikaUser user,
   required String file,
+  Future<void> Function(WidgetTester tester)? act,
+  Finder? target,
 }) async {
   tester.view.physicalSize = const Size(1440, 1750);
   tester.view.devicePixelRatio = 1.0;
@@ -181,8 +183,9 @@ Future<void> _render(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
+  if (act != null) await act(tester);
 
-  await expectLater(find.byType(AppShell), matchesGoldenFile(file));
+  await expectLater(target ?? find.byType(AppShell), matchesGoldenFile(file));
 }
 
 void main() {
@@ -228,6 +231,27 @@ void main() {
         location: 'Quezon City',
       ),
       file: 'preview/dashboard-recruiter.png',
+    );
+  });
+
+  testWidgets('render notifications', (tester) async {
+    await _render(
+      tester,
+      dashboard: _musician,
+      user: MusikaUser(
+        id: '44566004-e24b-4275-aefb-52a79b037fce',
+        role: 'musician',
+        name: 'Luna Acoustic',
+        email: 'luna@musika.ph',
+        location: 'Manila',
+      ),
+      file: 'preview/notifications.png',
+      target: find.byType(MaterialApp),
+      act: (t) async {
+        await t.tap(find.byIcon(Icons.notifications_none));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 400));
+      },
     );
   });
 }

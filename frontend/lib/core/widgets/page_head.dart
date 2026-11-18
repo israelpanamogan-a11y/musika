@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/musika_theme.dart';
+import 'decorations.dart';
 
 /// Inner-page header: eyebrow + large headline, optional trailing action.
 /// Mirrors the section headers on the homepage.
@@ -11,8 +12,13 @@ class PageHead extends StatelessWidget {
   final Widget? action;
   final EdgeInsets padding;
 
-  /// Size of the headline. Null uses the theme's `headlineLarge`.
+  /// Size of the headline. Null uses 44, the size the reference uses on
+  /// every inner page.
   final double? titleSize;
+
+  /// The mint waveform that sits beside the headline. On by default, as in
+  /// the reference; it is hidden on narrow screens where there is no room.
+  final bool wave;
 
   const PageHead({
     super.key,
@@ -22,20 +28,26 @@ class PageHead extends StatelessWidget {
     this.action,
     this.padding = const EdgeInsets.only(bottom: 24),
     this.titleSize,
+    this.wave = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = titleSize == null
-        ? Theme.of(context).textTheme.headlineLarge
-        : Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: titleSize);
+    final titleStyle = Theme.of(context)
+        .textTheme
+        .headlineLarge
+        ?.copyWith(fontSize: titleSize ?? 44);
     final sub = subtitle == null
         ? null
         : Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               subtitle!,
-              style: const TextStyle(fontFamily: 'Inter', fontSize: 14.5, height: 1.5, color: MusikaColors.muted),
+              style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14.5,
+                  height: 1.5,
+                  color: MusikaColors.muted),
             ),
           );
 
@@ -51,18 +63,43 @@ class PageHead extends StatelessWidget {
       ],
     );
 
-    if (action == null) {
-      return Padding(padding: padding, child: left);
-    }
     return Padding(
       padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 20),
-          action!,
-        ],
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final showWave = wave && c.maxWidth >= 700 && action == null;
+          final text = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              if (action != null) ...[
+                const SizedBox(width: 20),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: action!,
+                ),
+              ],
+            ],
+          );
+          if (!showWave) return text;
+          return Stack(
+            children: [
+              // Sits behind the headline block, right-aligned, and never
+              // widens the layout.
+              Positioned(
+                right: 0,
+                top: 6,
+                child: IgnorePointer(
+                  child: SoundWave(width: c.maxWidth < 900 ? 150 : 240),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(right: c.maxWidth < 900 ? 110 : 190),
+                child: text,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

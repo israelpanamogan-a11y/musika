@@ -7,7 +7,9 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
+import '../../core/widgets/page_head.dart';
 
 class GigBoardScreen extends ConsumerStatefulWidget {
   const GigBoardScreen({super.key});
@@ -102,51 +104,13 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ---- Page head -----------------------------------------------------
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Eyebrow('Live opportunities'),
-                    SizedBox(height: 12),
-                    Text(
-                      'Find your next stage.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 40,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -1.3,
-                        color: MusikaColors.text,
-                        height: 1.08,
-                      ),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Discover paid gigs, connect with venues, and make your next move.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14.5,
-                        color: MusikaColors.muted,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              ElevatedButton(
-                onPressed: _showOpenOnly,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                  textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13.5, fontWeight: FontWeight.w600),
-                ),
-                child: Text(_openOnly ? 'All gigs' : 'All open gigs'),
-              ),
-            ],
+          const PageHead(
+            eyebrow: 'Live opportunities',
+            title: 'Find your next stage.',
+            subtitle:
+                'Discover paid gigs, connect with venues, and make your next move.',
+            padding: EdgeInsets.only(bottom: 26),
           ),
-          const SizedBox(height: 26),
 
           // ---- Filter panel ---------------------------------------------------
           Container(
@@ -161,7 +125,7 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
               children: [
                 LayoutBuilder(
                   builder: (context, c) {
-                    final wide = c.maxWidth > 780;
+                    final wide = c.maxWidth > 660;
                     final search = _LabelledField(
                       label: 'Search opportunities',
                       child: TextField(
@@ -246,38 +210,47 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'Search opportunities by any type. Find the right sound, in the right place.',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    color: MusikaColors.muted.withValues(alpha: 0.9),
-                  ),
-                ),
               ],
             ),
           ),
           const SizedBox(height: 28),
 
           // ---- Results --------------------------------------------------------
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Explore opportunities',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    color: MusikaColors.text,
-                    letterSpacing: -0.3,
+          LayoutBuilder(
+            builder: (context, c) {
+              final wide = c.maxWidth > 640;
+              final heading = Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Upcoming gigs',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: MusikaColors.text,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-              ),
-              SizedBox(
-                width: 200,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _openOnly
+                          ? 'Showing gigs that are still open.'
+                          : 'Showing every gig on the board.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: MusikaColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+              final sort = SizedBox(
+                width: wide ? 190 : double.infinity,
                 child: FilterDropdown<String>(
                   value: _sort,
                   items: const [
@@ -291,10 +264,56 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                     _reload();
                   },
                 ),
+              );
+              if (!wide) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [heading, const SizedBox(height: 12), sort],
+                );
+              }
+              return Row(
+                children: [Expanded(child: heading), const SizedBox(width: 16), sort],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+
+          // Genre pills, with the open-only shortcut at the end.
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilterPill(
+                key: const Key('genre-all'),
+                label: 'All gigs',
+                selected: _genre.isEmpty,
+                onTap: () {
+                  setState(() => _genre = '');
+                  _offset = 0;
+                  _reload();
+                },
+              ),
+              for (final g in _genres.where((g) => g.isNotEmpty))
+                FilterPill(
+                  key: Key('genre-$g'),
+                  label: g,
+                  selected: _genre == g,
+                  onTap: () {
+                    setState(() => _genre = _genre == g ? '' : g);
+                    _offset = 0;
+                    _reload();
+                  },
+                ),
+              FilterPill(
+                key: const Key('open-only'),
+                label: 'Open only',
+                selected: _openOnly,
+                onTap: _showOpenOnly,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           FutureBuilder<MusikaPage<Gig>>(
             future: _future,
@@ -319,24 +338,12 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
               }
               return Column(
                 children: [
-                  LayoutBuilder(
-                    builder: (context, c) {
-                      final columns = c.maxWidth > 820 ? 2 : 1;
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: page.items.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          mainAxisSpacing: 16,
-                          crossAxisSpacing: 16,
-                          mainAxisExtent: 236,
-                        ),
-                        itemBuilder: (_, i) => _OpportunityCard(gig: page.items[i]),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 22),
+                  for (var i = 0; i < page.items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _OpportunityCard(gig: page.items[i]),
+                    ),
+                  const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.only(right: 28),
                     child: Pagination(
@@ -407,7 +414,8 @@ class _LabelledField extends StatelessWidget {
       );
 }
 
-/// The opportunity card from the reference design.
+/// The opportunity card from the reference design: one wide row per gig,
+/// with the facts on the left and the budget and apply action on the right.
 class _OpportunityCard extends StatelessWidget {
   final Gig gig;
   const _OpportunityCard({required this.gig});
@@ -415,137 +423,176 @@ class _OpportunityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = gig;
+    final facts = <Widget>[
+      if ((g.clientName ?? '').isNotEmpty)
+        _Meta(icon: null, text: g.clientName!),
+      _Meta(
+        icon: Icons.place_outlined,
+        text: g.location.isEmpty ? 'Metro Manila' : g.location,
+      ),
+      _Meta(icon: Icons.calendar_today_outlined, text: formatDateShort(g.date)),
+    ];
+
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              g.title,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 17.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.4,
+                color: MusikaColors.text,
+              ),
+            ),
+            StatusChip(status: g.status),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (var i = 0; i < facts.length; i++) ...[
+              if (i > 0)
+                const Text(
+                  '·',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    color: MusikaColors.muted2,
+                  ),
+                ),
+              facts[i],
+            ],
+          ],
+        ),
+        if (g.genreNeeded.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final tag in g.genreNeeded.split(','))
+                if (tag.trim().isNotEmpty) _Tag(tag.trim()),
+            ],
+          ),
+        ],
+      ],
+    );
+
+    final price = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          formatPeso(g.budget),
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.6,
+            color: MusikaColors.text,
+          ),
+        ),
+        const SizedBox(height: 2),
+        const Text(
+          'Budget',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            color: MusikaColors.muted,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ElevatedButton(
+          onPressed: () => context.go('/gigs/${g.id}'),
+          style: ElevatedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+            textStyle: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          child: Text(g.status == 'open' ? 'Apply now' : 'View gig'),
+        ),
+      ],
+    );
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => context.go('/gigs/${g.id}'),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
           decoration: BoxDecoration(
             color: MusikaColors.card,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: MusikaColors.border),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  UserAvatar(
-                    photoUrl: g.clientPhotoUrl,
-                    name: g.clientName ?? 'Venue',
-                    radius: 17,
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Text(
-                      g.clientName ?? 'Venue',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: MusikaColors.muted,
-                      ),
-                    ),
-                  ),
-                  StatusChip(status: g.status),
-                ],
-              ),
-              const SizedBox(height: 13),
-              Text(
-                g.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.4,
-                  color: MusikaColors.text,
-                ),
-              ),
-              const SizedBox(height: 9),
-              Wrap(
-                spacing: 14,
-                runSpacing: 4,
-                children: [
-                  _Meta(icon: Icons.place_outlined, text: g.location.isEmpty ? 'Metro Manila' : g.location),
-                  _Meta(icon: Icons.calendar_today_outlined, text: formatDateShort(g.date)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                g.description.isEmpty ? 'No description provided.' : g.description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  height: 1.5,
-                  color: MusikaColors.muted,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (g.genreNeeded.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: MusikaColors.bgSoft,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: MusikaColors.border),
-                  ),
-                  child: Text(
-                    g.genreNeeded,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                      color: MusikaColors.muted,
-                    ),
-                  ),
-                ),
-              const Spacer(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  RichText(
-                    text: TextSpan(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              if (c.maxWidth < 620) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    details,
+                    const SizedBox(height: 16),
+                    Row(
                       children: [
-                        TextSpan(
-                          text: formatPeso(g.budget),
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.4,
-                            color: MusikaColors.text,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                formatPeso(g.budget),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.5,
+                                  color: MusikaColors.text,
+                                ),
+                              ),
+                              const Text(
+                                'Budget',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11.5,
+                                  color: MusikaColors.muted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const TextSpan(
-                          text: ' / gig',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 12.5,
-                            color: MusikaColors.muted,
-                          ),
+                        ElevatedButton(
+                          onPressed: () => context.go('/gigs/${g.id}'),
+                          child: Text(
+                              g.status == 'open' ? 'Apply now' : 'View gig'),
                         ),
                       ],
                     ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${g.applicantCount} applicant${g.applicantCount == 1 ? '' : 's'}',
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      color: MusikaColors.muted2,
-                    ),
-                  ),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: details),
+                  const SizedBox(width: 20),
+                  price,
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -553,8 +600,33 @@ class _OpportunityCard extends StatelessWidget {
   }
 }
 
+/// A small outlined tag, used for the genres a gig asks for.
+class _Tag extends StatelessWidget {
+  final String text;
+  const _Tag(this.text);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: MusikaColors.bgSoft,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: MusikaColors.border),
+        ),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11.5,
+            fontWeight: FontWeight.w500,
+            color: MusikaColors.muted,
+          ),
+        ),
+      );
+}
+
 class _Meta extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
   final String text;
   const _Meta({required this.icon, required this.text});
 
@@ -562,11 +634,13 @@ class _Meta extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: MusikaColors.muted2),
-          const SizedBox(width: 6),
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: MusikaColors.muted2),
+            const SizedBox(width: 6),
+          ],
           Text(
             text,
-            style: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, color: MusikaColors.muted),
+            style: const TextStyle(fontFamily: 'Inter', fontSize: 13, color: MusikaColors.muted),
           ),
         ],
       );

@@ -40,7 +40,7 @@ class _Store extends TokenStorage {
 }
 
 /// Route -> who is allowed to open it.
-const _musicianOnly = {'/profile/me', '/applications/mine'};
+const _musicianOnly = {'/applications/mine'};
 const _posterOnly = {'/gigs/new', '/gigs/mine'};
 const _musicianOrRecruiter = {'/invites/mine'};
 const _protected = {
@@ -132,14 +132,14 @@ void main() {
   });
 
   testWidgets('a client reaches the client pages', (tester) async {
-    for (final route in ['/gigs/new', '/dashboard', '/gigs', '/musicians']) {
+    for (final route in ['/gigs/new', '/gigs/mine', '/profile/me', '/dashboard', '/gigs', '/musicians']) {
       final location = await openRoute(tester, route, role: 'client');
       expect(location, route);
     }
   });
 
   testWidgets('a recruiter reaches the recruiter pages', (tester) async {
-    for (final route in ['/gigs/new', '/invites/mine', '/dashboard', '/musicians']) {
+    for (final route in ['/gigs/new', '/gigs/mine', '/invites/mine', '/profile/me', '/dashboard', '/musicians']) {
       final location = await openRoute(tester, route, role: 'recruiter');
       expect(location, route);
     }

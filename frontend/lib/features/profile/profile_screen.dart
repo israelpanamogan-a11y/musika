@@ -99,15 +99,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       final genres =
           _genres.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      final role = ref.read(authProvider).valueOrNull?.user?.role ?? 'musician';
       await ref.read(dioProvider).put('/profile/me', data: {
         'name': _name.text.trim(),
         'location': _location.text.trim(),
-        'genres': genres,
         'bio': _bio.text,
-        // The field shows "3,000"; the API wants a plain number.
-        'rate_min': _rate.text.replaceAll(',', '').trim(),
-        'available': _available,
-        'demo_link': _demo.text.trim().isEmpty ? null : _demo.text.trim(),
+        // Artist-only fields are not sent by a venue or a label.
+        if (role == 'musician') ...{
+          'genres': genres,
+          // The field shows "3,000"; the API wants a plain number.
+          'rate_min': _rate.text.replaceAll(',', '').trim(),
+          'available': _available,
+          'demo_link': _demo.text.trim().isEmpty ? null : _demo.text.trim(),
+        },
       });
       await ref.read(authProvider.notifier).refreshUser();
       setState(() => _ok = 'Profile saved.');
@@ -171,18 +175,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) return const LoadingView();
     final narrow = isPhone(context) || isTablet(context);
+    final role = ref.watch(authProvider).valueOrNull?.user?.role ?? 'musician';
+    final isArtist = role == 'musician';
 
     return pagePadding(
       maxWidth: 820,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageHead(
+          PageHead(
             eyebrow: 'Your profile',
             title: 'My profile',
-            subtitle: 'This is how venues see you. Keep it fresh!',
+            subtitle: isArtist
+                ? 'This is how venues see you. Keep it fresh!'
+                : 'This is how musicians see you.',
             titleSize: 44,
-            padding: EdgeInsets.only(bottom: 26),
+            padding: const EdgeInsets.only(bottom: 26),
           ),
           if (_error != null) ...[
             Text(_error!, style: const TextStyle(color: Color(0xFFFF9296))),
@@ -192,7 +200,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             Text(_ok!, style: const TextStyle(color: Color(0xFF5CF0BC), fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
           ],
-          if (narrow)
+          if (!isArtist)
+            // A venue or a label is not an artist: the reference design gives
+            // them name, location, role and about, with no preview card.
+            _OrgFormCard(
+              role: role,
+              name: _name,
+              location: _location,
+              bio: _bio,
+              busy: _busy,
+              photoBusy: _photoBusy,
+              photoUrl: _photoUrl,
+              onPickPhoto: _pickPhoto,
+              onRemovePhoto: _removePhoto,
+              onSave: _save,
+            )
+          else if (narrow)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -544,6 +567,183 @@ class _ThousandsFormatter extends TextInputFormatter {
 
 /// A labelled field: the label sits above the input, with optional help
 /// text underneath.
+/// The profile form a venue or a label gets: name, location, role and about.
+/// There is no artist preview and no artist-only field.
+class _OrgFormCard extends StatelessWidget {
+  final String role;
+  final TextEditingController name;
+  final TextEditingController location;
+  final TextEditingController bio;
+  final bool busy;
+  final bool photoBusy;
+  final String? photoUrl;
+  final VoidCallback onPickPhoto;
+  final VoidCallback onRemovePhoto;
+  final VoidCallback onSave;
+
+  const _OrgFormCard({
+    required this.role,
+    required this.name,
+    required this.location,
+    required this.bio,
+    required this.busy,
+    required this.photoBusy,
+    required this.photoUrl,
+    required this.onPickPhoto,
+    required this.onRemovePhoto,
+    required this.onSave,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final roleLabel = switch (role) {
+      'client' => 'Client / Venue',
+      'recruiter' => 'Recruiter / Label',
+      _ => role,
+    };
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                UserAvatar(photoUrl: photoUrl, name: name.text, radius: 28),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          OutlinedButton(
+                            key: const Key('photoUpload'),
+                            onPressed: photoBusy ? null : onPickPhoto,
+                            child: Text(
+                              photoUrl == null ? 'Upload photo' : 'Change photo',
+                            ),
+                          ),
+                          if (photoUrl != null)
+                            TextButton(
+                              key: const Key('photoRemove'),
+                              onPressed: photoBusy ? null : onRemovePhoto,
+                              child: const Text('Remove'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        photoUrl == null
+                            ? 'Add a photo so people recognise you.'
+                            : 'JPEG, PNG or WebP · up to 2 MB.',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          color: MusikaColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _Field(
+              label: 'Name or venue',
+              controller: name,
+              fieldKey: const Key('profileName'),
+            ),
+            const SizedBox(height: 16),
+            if (isPhone(context))
+              Column(
+                children: [
+                  _Field(label: 'Location', controller: location),
+                  const SizedBox(height: 16),
+                  _RoleField(label: roleLabel),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 4,
+                    child: _Field(label: 'Location', controller: location),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 3, child: _RoleField(label: roleLabel)),
+                ],
+              ),
+            const SizedBox(height: 16),
+            _Field(
+              label: 'About',
+              controller: bio,
+              maxLines: 5,
+              minLines: 5,
+            ),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: busy ? null : onSave,
+                child: Text(busy ? 'Saving...' : 'Save profile'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A read-only field that shows the account role, like the reference's
+/// disabled select.
+class _RoleField extends StatelessWidget {
+  final String label;
+  const _RoleField({required this.label});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Role',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: MusikaColors.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: MusikaColors.bgSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: MusikaColors.border),
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                color: MusikaColors.text,
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
 class _Field extends StatelessWidget {
   final String label;
   final TextEditingController controller;

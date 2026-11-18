@@ -63,8 +63,33 @@ AppShell  (core/widgets/app_shell.dart)
 └── SiteFooter      logo, 3 link columns, bottom bar (scrolls with content)
 ```
 
-Inner pages use `PageHead` (eyebrow + headline + subtitle) so every screen
-opens the same way.
+The header follows the reference's order: **Find gigs**, **Musicians**,
+**Dashboard**, then the role's own links (**My applications**, **My gigs**),
+**My profile**, and **Invites** for a recruiter. A venue or label also gets a
+mint **Post gig** pill on the right. A guest sees **Hire musicians**, **Find
+gigs** and **Discover music**, then **Log in** / **Join Musika**.
+
+Inner pages use `PageHead` (eyebrow + headline + subtitle + optional action)
+inside `pagePadding()` — a centred column capped at 820 px (1240 on the
+landing page, 1180 on Discover music) — so every screen opens the same way.
+The mint `SoundWave` sits beside the headline and hides below 700 px, or when
+the head carries an action.
+
+## Components
+
+| Component | File | Use |
+| --- | --- | --- |
+| `StatusChip` | `musika_widgets.dart` | Uppercase status pill with a leading dot |
+| `FilterPill` | `filter_pill.dart` | Filter with its count; a filter with no matches is hidden |
+| `UserAvatar` | `musika_widgets.dart` | Photo or initials; `ring: true` adds the thin mint ring |
+| `DangerButton` | `musika_widgets.dart` | Red-tinted outlined pill for cancel / reject / withdraw |
+| `SoundWave`, `SparkLine` | `decorations.dart` | Painted waveform and spark-line decorations |
+| `accentGlow()` | `decorations.dart` | The mint glow under primary buttons and lifted cards |
+| `ArtTile` | `home/widgets/art_tile.dart` | Gradient artwork; `rings: true` draws vinyl grooves |
+
+Buttons: `ElevatedButton` is the primary action (mint, pill, accent glow);
+`OutlinedButton` is secondary (panel fill, hairline border); `DangerButton`
+destroys. Cards use an 18 px radius and a `#1D2422` hairline.
 
 ## Homepage sections
 
@@ -72,27 +97,39 @@ opens the same way.
 
 | File | Band |
 | --- | --- |
-| `hero_section.dart` | Oversized headline + featured-artist card |
-| `search_section.dart` | "What's your sound?" strip + category rail |
-| `talent_section.dart` | Section header + musician card |
-| `gigs_band.dart` | Inverted light "gigs" band |
-| `songs_band.dart` | Track wall + green CTA band |
+| `hero_section.dart` | "Find your / mix." headline + featured-artist card with float chips |
+| `search_section.dart` | `SoundSearchPanel` — sound + place, explore button, genre pills |
+| `talent_section.dart` | Section header with a pill action + `MusicianCard` |
+| `gigs_band.dart` | Full-bleed mint "live opportunities" band |
+| `songs_band.dart` | Track wall + full-bleed mint join band |
+
+The search panel and the genre pills both leave for `/musicians` with query
+parameters (`q`, `location`, `genre`), which the directory seeds its filters
+from.
 
 ## Placeholder artwork
 
-We have no photo uploads yet (Phase 8). `ArtTile`
-(`home/widgets/art_tile.dart`) draws gradient artwork with the artist's
-initial. Swap it for real images by replacing `ArtTile` with `Image.network`.
+Uploaded profile photos are real. Song artwork is still a placeholder until
+audio hosting: `ArtTile` draws a gradient with vinyl grooves, and `SongCard`
+lays a waveform and a centred play button over it. Swapping in real images
+means replacing `ArtTile` with `Image.network`.
 
 ## Visual regression
 
-`frontend/tool/render_preview.dart` renders the homepage, header, footer, gig
-board and login to PNG baselines so design changes can be reviewed and guarded.
+`frontend/tool/` holds one render tool per group of screens:
+
+| Tool | Renders |
+| --- | --- |
+| `render_preview.dart` | Home, header, footer, gig board, login, phone width |
+| `render_pages.dart` | Gig detail (apply / applicants / booked), post gig, review, musicians, musician profile, songs, applications, invites |
+| `render_dashboard.dart` | The three dashboards and the notification panel |
+| `render_auth_pages.dart` | Login, sign-up, forgot / reset password and their sent states |
+| `render_profile.dart` | Musician and venue profiles |
 
 ```powershell
 cd frontend
 flutter test tool/render_preview.dart --update-goldens   # regenerate baselines
 ```
 
-Output lands in `frontend/tool/preview/`. It is intentionally **outside**
-`test/` so it does not run in the normal `flutter test` pass.
+Output lands in `frontend/tool/preview/`. The tools are intentionally
+**outside** `test/` so they do not run in the normal `flutter test` pass.
