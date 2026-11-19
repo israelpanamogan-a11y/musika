@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/models.dart';
 import '../../../core/theme/musika_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/musika_widgets.dart';
 
 /// The light "live opportunities" band: a full-bleed mint section that
 /// inverts the page and lifts the open gigs off the dark canvas.
@@ -154,7 +155,7 @@ class _GigCard extends StatelessWidget {
       'One night',
     ];
 
-    return MouseRegion(
+    final card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => context.go('/gigs/${gig.id}'),
@@ -237,5 +238,6 @@ class _GigCard extends StatelessWidget {
         ),
       ),
     );
+    return HoverLift(child: card);
   }
 }

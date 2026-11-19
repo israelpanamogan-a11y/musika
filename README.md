@@ -252,7 +252,7 @@ python scripts/feature_audit.py
 cd ..\frontend
 flutter analyze
 flutter test
-# Expected: No issues found; 167 passed
+# Expected: No issues found; 169 passed
 
 # Optional: regenerate the visual baselines (home, inner pages, dashboards, auth)
 flutter test tool/render_preview.dart tool/render_pages.dart tool/render_dashboard.dart tool/render_auth_pages.dart tool/render_profile.dart --update-goldens

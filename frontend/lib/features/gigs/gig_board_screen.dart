@@ -528,7 +528,7 @@ class _OpportunityCard extends StatelessWidget {
       ],
     );
 
-    return MouseRegion(
+    final card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => context.go('/gigs/${g.id}'),
@@ -597,6 +597,7 @@ class _OpportunityCard extends StatelessWidget {
         ),
       ),
     );
+    return HoverLift(child: card);
   }
 }
 

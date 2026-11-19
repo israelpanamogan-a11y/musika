@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/widgets/decorations.dart';
+import '../../core/widgets/musika_widgets.dart';
 import '../home/widgets/art_tile.dart';
 
 /// One track: the artwork, a play button, the genre, the title and the artist.
@@ -95,7 +96,7 @@ class SongCard extends StatelessWidget {
     final title = _titles[index % _titles.length];
     final duration = _durations[index % _durations.length];
 
-    return MouseRegion(
+    final card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => context.go('/musicians/${artist.id}'),
@@ -169,5 +170,6 @@ class SongCard extends StatelessWidget {
         ),
       ),
     );
+    return HoverLift(child: card);
   }
 }

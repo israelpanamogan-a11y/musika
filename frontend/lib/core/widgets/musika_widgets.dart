@@ -375,6 +375,55 @@ class DangerButton extends StatelessWidget {
       );
 }
 
+/// A card that rises a few pixels on hover, and presses down on click.
+///
+/// Wraps whatever the card already is, so it does not change layout and does
+/// not fight with the card's own tap handler (it listens to pointer events
+/// without entering the gesture arena).
+class HoverLift extends StatefulWidget {
+  final Widget child;
+
+  /// How far the card rises on hover, in logical pixels.
+  final double lift;
+
+  const HoverLift({super.key, required this.child, this.lift = 3});
+
+  @override
+  State<HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<HoverLift> {
+  bool _hover = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    // -1 while pressed (card sinks), +1 while hovered (card rises).
+    final position = (_hover ? 1.0 : 0.0) - (_down ? 1.0 : 0.0);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Listener(
+        onPointerDown: (_) => setState(() => _down = true),
+        onPointerUp: (_) => setState(() => _down = false),
+        onPointerCancel: (_) => setState(() => _down = false),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: position),
+          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Transform.translate(
+            offset: Offset(0, -widget.lift * t),
+            child: child,
+          ),
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
 Widget pagePadding({required Widget child, double maxWidth = 820}) => Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),

@@ -352,7 +352,7 @@ class _ArtistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = musician;
 
-    return MouseRegion(
+    final card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () => context.go('/musicians/${m.id}'),
@@ -456,5 +456,6 @@ class _ArtistCard extends StatelessWidget {
         ),
       ),
     );
+    return HoverLift(child: card);
   }
 }

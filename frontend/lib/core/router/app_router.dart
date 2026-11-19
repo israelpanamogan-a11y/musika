@@ -24,6 +24,44 @@ import '../../features/songs/songs_screen.dart';
 
 Widget _shell(Widget screen) => AppShell(child: screen);
 
+/// The screen transition used by every route.
+///
+/// A route fades in while rising a few pixels, so moving between pages reads
+/// as one continuous app instead of a hard cut. It is deliberately short
+/// (under a third of a second) so it never gets in the way of navigation.
+///
+/// The page is wrapped in a [CustomTransitionPage] rather than left to the
+/// platform default, so the web build behaves the same on Windows, macOS,
+/// Linux, Android and iOS browsers.
+Page<void> musikaTransitionPage(LocalKey key, Widget child) {
+  return CustomTransitionPage<void>(
+    key: key,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 260),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      // Honour the OS "reduce motion" setting: no movement, no fade.
+      if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
+
+      final eased = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: eased,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.014),
+            end: Offset.zero,
+          ).animate(eased),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
 bool _requiresAuth(String loc) =>
     loc.startsWith('/dashboard') ||
     loc.startsWith('/applications/mine') ||
@@ -42,6 +80,12 @@ bool _requiresPoster(String loc) =>
     loc.startsWith('/gigs/new') || loc.startsWith('/gigs/mine') || loc.contains('/edit');
 
 bool _requiresMusicianOrRecruiter(String loc) => loc.startsWith('/invites/mine');
+
+/// A fixed screen route that plays the app's shared transition.
+GoRoute _screenRoute(String path, Widget screen) => GoRoute(
+      path: path,
+      pageBuilder: (_, state) => musikaTransitionPage(state.pageKey, _shell(screen)),
+    );
 
 /// The application router, as a provider so it can be built from a
 /// ProviderContainer (which is how the access tests drive it).
@@ -76,40 +120,53 @@ GoRouter appRouter(Ref ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (_, _) => _shell(const HomeScreen())),
-      GoRoute(path: '/login', builder: (_, _) => _shell(const LoginScreen())),
-      GoRoute(path: '/signup', builder: (_, _) => _shell(const SignupScreen())),
-      GoRoute(path: '/forgot-password', builder: (_, _) => _shell(const ForgotPasswordScreen())),
+      _screenRoute('/', const HomeScreen()),
+      _screenRoute('/login', const LoginScreen()),
+      _screenRoute('/signup', const SignupScreen()),
+      _screenRoute('/forgot-password', const ForgotPasswordScreen()),
       GoRoute(
         path: '/reset-password',
-        builder: (_, state) => _shell(
-          ResetPasswordScreen(token: state.uri.queryParameters['token']),
+        pageBuilder: (_, state) => musikaTransitionPage(
+          state.pageKey,
+          _shell(ResetPasswordScreen(token: state.uri.queryParameters['token'])),
         ),
       ),
-      GoRoute(path: '/dashboard', builder: (_, _) => _shell(const DashboardScreen())),
-      GoRoute(path: '/gigs', builder: (_, _) => _shell(const GigBoardScreen())),
-      GoRoute(path: '/gigs/new', builder: (_, _) => _shell(const GigFormScreen())),
-      GoRoute(path: '/gigs/mine', builder: (_, _) => _shell(const MyGigsScreen())),
+      _screenRoute('/dashboard', const DashboardScreen()),
+      _screenRoute('/gigs', const GigBoardScreen()),
+      _screenRoute('/gigs/new', const GigFormScreen()),
+      _screenRoute('/gigs/mine', const MyGigsScreen()),
       GoRoute(
         path: '/gigs/:id',
-        builder: (_, state) => _shell(GigDetailScreen(gigId: state.pathParameters['id']!)),
+        pageBuilder: (_, state) => musikaTransitionPage(
+          state.pageKey,
+          _shell(GigDetailScreen(gigId: state.pathParameters['id']!)),
+        ),
       ),
       GoRoute(
         path: '/gigs/:id/edit',
-        builder: (_, state) => _shell(GigFormScreen(gigId: state.pathParameters['id'])),
+        pageBuilder: (_, state) => musikaTransitionPage(
+          state.pageKey,
+          _shell(GigFormScreen(gigId: state.pathParameters['id'])),
+        ),
       ),
-      GoRoute(path: '/musicians', builder: (_, _) => _shell(const MusiciansScreen())),
-      GoRoute(path: '/songs', builder: (_, _) => _shell(const SongsScreen())),
+      _screenRoute('/musicians', const MusiciansScreen()),
+      _screenRoute('/songs', const SongsScreen()),
       GoRoute(
         path: '/musicians/:id',
-        builder: (_, state) => _shell(MusicianDetailScreen(musicianId: state.pathParameters['id']!)),
+        pageBuilder: (_, state) => musikaTransitionPage(
+          state.pageKey,
+          _shell(MusicianDetailScreen(musicianId: state.pathParameters['id']!)),
+        ),
       ),
-      GoRoute(path: '/profile/me', builder: (_, _) => _shell(const ProfileScreen())),
-      GoRoute(path: '/applications/mine', builder: (_, _) => _shell(const MyApplicationsScreen())),
-      GoRoute(path: '/invites/mine', builder: (_, _) => _shell(const InvitesScreen())),
+      _screenRoute('/profile/me', const ProfileScreen()),
+      _screenRoute('/applications/mine', const MyApplicationsScreen()),
+      _screenRoute('/invites/mine', const InvitesScreen()),
       GoRoute(
         path: '/gigs/:id/review',
-        builder: (_, state) => _shell(ReviewScreen(gigId: state.pathParameters['id']!)),
+        pageBuilder: (_, state) => musikaTransitionPage(
+          state.pageKey,
+          _shell(ReviewScreen(gigId: state.pathParameters['id']!)),
+        ),
       ),
     ],
     errorBuilder: (_, state) => _shell(Scaffold(body: Center(child: Text('Not found: ${state.uri}')))),

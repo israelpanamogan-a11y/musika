@@ -86,10 +86,26 @@ the head carries an action.
 | `SoundWave`, `SparkLine` | `decorations.dart` | Painted waveform and spark-line decorations |
 | `accentGlow()` | `decorations.dart` | The mint glow under primary buttons and lifted cards |
 | `ArtTile` | `home/widgets/art_tile.dart` | Gradient artwork; `rings: true` draws vinyl grooves |
+| `HoverLift` | `musika_widgets.dart` | The 3 px hover rise + click press used on clickable cards |
 
 Buttons: `ElevatedButton` is the primary action (mint, pill, accent glow);
 `OutlinedButton` is secondary (panel fill, hairline border); `DangerButton`
 destroys. Cards use an 18 px radius and a `#1D2422` hairline.
+
+## Motion
+
+Motion is short and directional, never decorative for its own sake.
+
+- **Page changes** fade in while rising about 1.4% of the viewport height —
+  roughly 12 px on a laptop — over 260 ms (`musikaTransitionPage` in
+  `core/router/app_router.dart`), reversing in 180 ms. Every route uses the
+  same transition, so the web build feels identical on every browser and
+  operating system rather than inheriting the platform's default zoom.
+- **Header links** tint mint and fade in a soft pill over 160 ms on hover.
+- **Cards** rise 3 px on hover and press down on click (`HoverLift`), used on
+  gig cards, artist cards, song cards and the homepage talent wall.
+- **Reduced motion**: when the OS asks for it (`MediaQuery.disableAnimations`),
+  route changes and hover lifts resolve instantly.
 
 ## Homepage sections
 

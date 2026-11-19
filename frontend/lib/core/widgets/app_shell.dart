@@ -22,28 +22,8 @@ class AppShell extends ConsumerWidget {
 
     bool isActive(String path) => loc == path || (path != '/' && loc.startsWith(path));
 
-    Widget navLink(String label, String path) {
-      final active = isActive(path);
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: () => context.go(path),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                color: active ? MusikaColors.accent : MusikaColors.muted,
-                height: 1.2,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    Widget navLink(String label, String path) =>
+        _NavLink(label: label, path: path, active: isActive(path));
 
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 900;
@@ -151,6 +131,58 @@ class AppShell extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A header link. Hovering tints it mint and fades in a soft pill behind it,
+/// so the header responds before the click rather than after it.
+class _NavLink extends StatefulWidget {
+  final String label;
+  final String path;
+  final bool active;
+  const _NavLink({required this.label, required this.path, required this.active});
+
+  @override
+  State<_NavLink> createState() => _NavLinkState();
+}
+
+class _NavLinkState extends State<_NavLink> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final duration = reduceMotion ? Duration.zero : const Duration(milliseconds: 160);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: () => context.go(widget.path),
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: _hover && !widget.active ? MusikaColors.accentSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: AnimatedDefaultTextStyle(
+            duration: duration,
+            curve: Curves.easeOut,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13.5,
+              fontWeight: widget.active ? FontWeight.w600 : FontWeight.w400,
+              color: widget.active || _hover ? MusikaColors.accent : MusikaColors.muted,
+              height: 1.2,
+            ),
+            child: Text(widget.label),
+          ),
+        ),
       ),
     );
   }

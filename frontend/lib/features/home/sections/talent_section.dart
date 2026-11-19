@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/api/models.dart';
 import '../../../core/theme/musika_theme.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/musika_widgets.dart';
 import '../widgets/art_tile.dart';
 
 /// Section shell used by the dark bands: eyebrow + headline + optional link
@@ -125,7 +126,7 @@ class MusicianCard extends StatelessWidget {
       if (m.genres.isNotEmpty) m.genres.first,
     ].join(' · ');
 
-    return MouseRegion(
+    final card = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
@@ -231,5 +232,6 @@ class MusicianCard extends StatelessWidget {
         ),
       ),
     );
+    return HoverLift(child: card);
   }
 }
