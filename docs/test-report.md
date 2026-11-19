@@ -4,7 +4,7 @@ This report records the automated verification performed on the system, plus
 the manual evaluation results. It is the evidence behind the claims in Chapter
 4 (Results) of the paper.
 
-**Tested build:** commit `main`, 18 November 2026
+**Tested build:** commit `main`, 19 November 2026
 **Environment:** Windows 11 · Python 3.12 · PostgreSQL 16 · Flutter 3.47
 (Dart 3.13) · API on `http://127.0.0.1:8001` · database `musika_api`
 
