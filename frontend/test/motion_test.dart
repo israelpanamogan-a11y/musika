@@ -13,8 +13,8 @@ void main() {
     ) as CustomTransitionPage<void>;
 
     expect(page.key, const ValueKey('/dashboard'));
-    expect(page.transitionDuration, const Duration(milliseconds: 260));
-    expect(page.reverseTransitionDuration, const Duration(milliseconds: 180));
+    expect(page.transitionDuration, const Duration(milliseconds: 300));
+    expect(page.reverseTransitionDuration, const Duration(milliseconds: 220));
   });
 
   testWidgets('a card rises on hover and settles back when the pointer leaves',

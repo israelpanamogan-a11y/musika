@@ -36,8 +36,14 @@ class SpaHandler(http.server.SimpleHTTPRequestHandler):
         return str(resolved)
 
     def end_headers(self):
-        # Match what a real host does: cache assets hard, never cache the shell.
-        self.send_header("Cache-Control", "no-cache")
+        # The shell must always be revalidated, so a rebuild is picked up.
+        # Code and data get `no-store`: after rebuilding the app, an ordinary
+        # refresh must never keep running yesterday's main.dart.js.
+        path = self.path.split("?", 1)[0]
+        if path.endswith((".js", ".wasm", ".json")):
+            self.send_header("Cache-Control", "no-store")
+        else:
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, fmt, *args):

@@ -26,9 +26,10 @@ Widget _shell(Widget screen) => AppShell(child: screen);
 
 /// The screen transition used by every route.
 ///
-/// A route fades in while rising a few pixels, so moving between pages reads
-/// as one continuous app instead of a hard cut. It is deliberately short
-/// (under a third of a second) so it never gets in the way of navigation.
+/// A "fade through": the screen underneath fades out, then the incoming
+/// screen fades in and settles from a very slight zoom. Both are never at
+/// full strength at the same time, so the eye reads one page replacing
+/// another rather than two layouts mixed together.
 ///
 /// The page is wrapped in a [CustomTransitionPage] rather than left to the
 /// platform default, so the web build behaves the same on Windows, macOS,
@@ -37,25 +38,34 @@ Page<void> musikaTransitionPage(LocalKey key, Widget child) {
   return CustomTransitionPage<void>(
     key: key,
     child: child,
-    transitionDuration: const Duration(milliseconds: 260),
-    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       // Honour the OS "reduce motion" setting: no movement, no fade.
       if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
 
-      final eased = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+      // Material's "fade through": the screen underneath fades away first,
+      // then the incoming screen fades in and settles from a slight zoom.
+      // Fading them at the same time would leave both visible at once.
+      final outgoing = CurvedAnimation(
+        parent: secondaryAnimation,
+        curve: const Interval(0, 0.45, curve: Curves.easeInCubic),
+        reverseCurve: const Interval(0.55, 1, curve: Curves.easeOutCubic),
       );
+      final incoming = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.30, 1, curve: Curves.easeOutCubic),
+        reverseCurve: const Interval(0, 0.70, curve: Curves.easeInCubic),
+      );
+
       return FadeTransition(
-        opacity: eased,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.014),
-            end: Offset.zero,
-          ).animate(eased),
-          child: child,
+        opacity: Tween<double>(begin: 1, end: 0).animate(outgoing),
+        child: FadeTransition(
+          opacity: incoming,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.97, end: 1).animate(incoming),
+            child: child,
+          ),
         ),
       );
     },
