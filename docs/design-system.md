@@ -96,12 +96,13 @@ destroys. Cards use an 18 px radius and a `#1D2422` hairline.
 
 Motion is short and directional, never decorative for its own sake.
 
-- **Page changes** use Material's "fade through": the screen underneath fades
-  out over the first 135 ms, then the new screen fades in and settles from a
-  3% zoom by 300 ms (`musikaTransitionPage` in `core/router/app_router.dart`),
-  reversing in 220 ms. Every route uses the same transition, so the web build
-  feels identical on every browser and operating system rather than inheriting
-  the platform's default zoom.
+- **Page changes** are a crossfade without a dip: the new screen fades in
+  over the current one (which stays fully opaque underneath) while rising
+  about 3% of the viewport height, over 300 ms (`musikaTransitionPage` in
+  `core/router/app_router.dart`), reversing in 220 ms. Nothing fades to the
+  canvas in between, so there is no flash. Every route uses the same
+  transition, so the web build feels identical on every browser and operating
+  system rather than inheriting the platform's default zoom.
 - **Header links** tint mint and fade in a soft pill over 160 ms on hover.
 - **Cards** rise 3 px on hover and press down on click (`HoverLift`), used on
   gig cards, artist cards, song cards and the homepage talent wall.

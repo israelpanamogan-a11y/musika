@@ -26,10 +26,10 @@ Widget _shell(Widget screen) => AppShell(child: screen);
 
 /// The screen transition used by every route.
 ///
-/// A "fade through": the screen underneath fades out, then the incoming
-/// screen fades in and settles from a very slight zoom. Both are never at
-/// full strength at the same time, so the eye reads one page replacing
-/// another rather than two layouts mixed together.
+/// The incoming screen fades in over the current one while rising slightly
+/// into place. The outgoing screen is deliberately left at full strength
+/// underneath: fading both at once would briefly show the dark canvas between
+/// them, which reads as a flash.
 ///
 /// The page is wrapped in a [CustomTransitionPage] rather than left to the
 /// platform default, so the web build behaves the same on Windows, macOS,
@@ -44,28 +44,20 @@ Page<void> musikaTransitionPage(LocalKey key, Widget child) {
       // Honour the OS "reduce motion" setting: no movement, no fade.
       if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
 
-      // Material's "fade through": the screen underneath fades away first,
-      // then the incoming screen fades in and settles from a slight zoom.
-      // Fading them at the same time would leave both visible at once.
-      final outgoing = CurvedAnimation(
-        parent: secondaryAnimation,
-        curve: const Interval(0, 0.45, curve: Curves.easeInCubic),
-        reverseCurve: const Interval(0.55, 1, curve: Curves.easeOutCubic),
-      );
       final incoming = CurvedAnimation(
         parent: animation,
-        curve: const Interval(0.30, 1, curve: Curves.easeOutCubic),
-        reverseCurve: const Interval(0, 0.70, curve: Curves.easeInCubic),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
       );
 
       return FadeTransition(
-        opacity: Tween<double>(begin: 1, end: 0).animate(outgoing),
-        child: FadeTransition(
-          opacity: incoming,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.97, end: 1).animate(incoming),
-            child: child,
-          ),
+        opacity: incoming,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(incoming),
+          child: child,
         ),
       );
     },
