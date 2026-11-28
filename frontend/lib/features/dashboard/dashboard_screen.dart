@@ -16,6 +16,7 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/decorations.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
+import '../../core/widgets/pricing_widgets.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -162,6 +163,10 @@ class _DashboardBody extends StatelessWidget {
           titleSize: 44,
           padding: const EdgeInsets.only(bottom: 26),
         ),
+        if (role == 'musician') ...[
+          const FreeForMusiciansBadge(),
+          const SizedBox(height: 18),
+        ],
 
         // --- the two cards ------------------------------------------------
         if (narrow)

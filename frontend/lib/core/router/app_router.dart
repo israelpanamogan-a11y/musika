@@ -18,18 +18,18 @@ import '../../features/home/home_screen.dart';
 import '../../features/invites/invites_screen.dart';
 import '../../features/musicians/musicians_screen.dart';
 import '../../features/musicians/musician_detail_screen.dart';
+import '../../features/pricing/pricing_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/reviews/review_screen.dart';
 import '../../features/songs/songs_screen.dart';
 
-Widget _shell(Widget screen) => AppShell(child: screen);
-
 /// The screen transition used by every route.
 ///
-/// The incoming screen fades in over the current one while rising slightly
-/// into place. The outgoing screen is deliberately left at full strength
-/// underneath: fading both at once would briefly show the dark canvas between
-/// them, which reads as a flash.
+/// A connected crossfade: the incoming screen fades in over the current one
+/// while moving a very short distance (1.5% of the width). There is no scale,
+/// so it does not read as a new tab or card appearing. The outgoing screen is
+/// left fully opaque underneath, which keeps the dark canvas continuous and
+/// avoids a flash between pages.
 ///
 /// The page is wrapped in a [CustomTransitionPage] rather than left to the
 /// platform default, so the web build behaves the same on Windows, macOS,
@@ -38,23 +38,23 @@ Page<void> musikaTransitionPage(LocalKey key, Widget child) {
   return CustomTransitionPage<void>(
     key: key,
     child: child,
-    transitionDuration: const Duration(milliseconds: 300),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 350),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       // Honour the OS "reduce motion" setting: no movement, no fade.
       if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return child;
 
       final incoming = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        curve: Curves.easeInOutCubic,
+        reverseCurve: Curves.easeInOutCubic,
       );
 
       return FadeTransition(
         opacity: incoming,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0, 0.03),
+            begin: const Offset(0.015, 0),
             end: Offset.zero,
           ).animate(incoming),
           child: child,
@@ -83,10 +83,11 @@ bool _requiresPoster(String loc) =>
 
 bool _requiresMusicianOrRecruiter(String loc) => loc.startsWith('/invites/mine');
 
-/// A fixed screen route that plays the app's shared transition.
+/// A fixed screen route whose body (and footer) plays the shared transition.
 GoRoute _screenRoute(String path, Widget screen) => GoRoute(
       path: path,
-      pageBuilder: (_, state) => musikaTransitionPage(state.pageKey, _shell(screen)),
+      pageBuilder: (_, state) =>
+          musikaTransitionPage(state.pageKey, PageBody(child: screen)),
     );
 
 /// The application router, as a provider so it can be built from a
@@ -122,56 +123,86 @@ GoRouter appRouter(Ref ref) {
       return null;
     },
     routes: [
-      _screenRoute('/', const HomeScreen()),
+      ShellRoute(
+        // Built once, so the header never re-enters the transition. The
+        // child is the routed body, which is what animates.
+        builder: (context, state, child) =>
+            AppShell(location: state.uri.path, child: child),
+        routes: [
+          _screenRoute('/', const HomeScreen()),
       _screenRoute('/login', const LoginScreen()),
       _screenRoute('/signup', const SignupScreen()),
       _screenRoute('/forgot-password', const ForgotPasswordScreen()),
       GoRoute(
-        path: '/reset-password',
-        pageBuilder: (_, state) => musikaTransitionPage(
-          state.pageKey,
-          _shell(ResetPasswordScreen(token: state.uri.queryParameters['token'])),
-        ),
-      ),
-      _screenRoute('/dashboard', const DashboardScreen()),
-      _screenRoute('/gigs', const GigBoardScreen()),
-      _screenRoute('/gigs/new', const GigFormScreen()),
-      _screenRoute('/gigs/mine', const MyGigsScreen()),
-      GoRoute(
-        path: '/gigs/:id',
-        pageBuilder: (_, state) => musikaTransitionPage(
-          state.pageKey,
-          _shell(GigDetailScreen(gigId: state.pathParameters['id']!)),
-        ),
-      ),
-      GoRoute(
-        path: '/gigs/:id/edit',
-        pageBuilder: (_, state) => musikaTransitionPage(
-          state.pageKey,
-          _shell(GigFormScreen(gigId: state.pathParameters['id'])),
-        ),
-      ),
-      _screenRoute('/musicians', const MusiciansScreen()),
-      _screenRoute('/songs', const SongsScreen()),
-      GoRoute(
-        path: '/musicians/:id',
-        pageBuilder: (_, state) => musikaTransitionPage(
-          state.pageKey,
-          _shell(MusicianDetailScreen(musicianId: state.pathParameters['id']!)),
-        ),
-      ),
-      _screenRoute('/profile/me', const ProfileScreen()),
-      _screenRoute('/applications/mine', const MyApplicationsScreen()),
-      _screenRoute('/invites/mine', const InvitesScreen()),
-      GoRoute(
-        path: '/gigs/:id/review',
-        pageBuilder: (_, state) => musikaTransitionPage(
-          state.pageKey,
-          _shell(ReviewScreen(gigId: state.pathParameters['id']!)),
-        ),
+            path: '/reset-password',
+            pageBuilder: (_, state) => musikaTransitionPage(
+              state.pageKey,
+              PageBody(
+                child: ResetPasswordScreen(
+                  token: state.uri.queryParameters['token'],
+                ),
+              ),
+            ),
+          ),
+          _screenRoute('/dashboard', const DashboardScreen()),
+          _screenRoute('/gigs', const GigBoardScreen()),
+          _screenRoute('/gigs/new', const GigFormScreen()),
+          _screenRoute('/gigs/mine', const MyGigsScreen()),
+          GoRoute(
+            path: '/gigs/:id',
+            pageBuilder: (_, state) => musikaTransitionPage(
+              state.pageKey,
+              PageBody(
+                child: GigDetailScreen(gigId: state.pathParameters['id']!),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/gigs/:id/edit',
+            pageBuilder: (_, state) => musikaTransitionPage(
+              state.pageKey,
+              PageBody(
+                child: GigFormScreen(gigId: state.pathParameters['id']),
+              ),
+            ),
+          ),
+          _screenRoute('/musicians', const MusiciansScreen()),
+          _screenRoute('/songs', const SongsScreen()),
+          _screenRoute('/pricing', const PricingScreen()),
+          GoRoute(
+            path: '/musicians/:id',
+            pageBuilder: (_, state) => musikaTransitionPage(
+              state.pageKey,
+              PageBody(
+                child: MusicianDetailScreen(
+                  musicianId: state.pathParameters['id']!,
+                ),
+              ),
+            ),
+          ),
+          _screenRoute('/profile/me', const ProfileScreen()),
+          _screenRoute('/applications/mine', const MyApplicationsScreen()),
+          _screenRoute('/invites/mine', const InvitesScreen()),
+          GoRoute(
+            path: '/gigs/:id/review',
+            pageBuilder: (_, state) => musikaTransitionPage(
+              state.pageKey,
+              PageBody(
+                child: ReviewScreen(gigId: state.pathParameters['id']!),
+              ),
+            ),
+          ),
+        ],
       ),
     ],
-    errorBuilder: (_, state) => _shell(Scaffold(body: Center(child: Text('Not found: ${state.uri}')))),
+    errorBuilder: (_, state) => AppShell(
+      location: state.uri.path,
+      child: PageBody(
+        child: Scaffold(
+          body: Center(child: Text('Not found: ${state.uri}')),
+        ),
+      ),
+    ),
   );
 }
 

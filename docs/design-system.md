@@ -96,14 +96,19 @@ destroys. Cards use an 18 px radius and a `#1D2422` hairline.
 
 Motion is short and directional, never decorative for its own sake.
 
-- **Page changes** are a crossfade without a dip: the new screen fades in
-  over the current one (which stays fully opaque underneath) while rising
-  about 3% of the viewport height, over 300 ms (`musikaTransitionPage` in
-  `core/router/app_router.dart`), reversing in 220 ms. Nothing fades to the
-  canvas in between, so there is no flash. Every route uses the same
-  transition, so the web build feels identical on every browser and operating
-  system rather than inheriting the platform's default zoom.
-- **Header links** tint mint and fade in a soft pill over 160 ms on hover.
+- **Page changes** are a connected crossfade without a dip. The header is a
+  persistent `ShellRoute` shell, so only the page body and footer move: the new
+  body fades in over the current one (which stays fully opaque underneath)
+  while moving about 1.5% of the viewport width, over 350 ms
+  (`musikaTransitionPage` in `core/router/app_router.dart`), reversing in
+  200 ms. There is no scale, so the page does not read as a new tab or card
+  appearing. Nothing fades to the canvas in between, so there is no flash.
+  Every route uses the same transition, so the web build feels identical on
+  every browser and operating system rather than inheriting the platform's
+  default zoom.
+- **Header links** have one shared soft green box behind the active label
+  (10 px radius, 12% mint). It slides between tabs in 300 ms; hovering an
+  inactive link only lightens its text.
 - **Cards** rise 3 px on hover and press down on click (`HoverLift`), used on
   gig cards, artist cards, song cards and the homepage talent wall.
 - **Reduced motion**: when the OS asks for it (`MediaQuery.disableAnimations`),

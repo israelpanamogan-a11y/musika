@@ -32,11 +32,13 @@ the manual evaluation results. It is the evidence behind the claims in Chapter
 | Frontend role-function tests | `flutter test test/role_functions_test.dart` | **14 passed**, 0 failed |
 | Frontend reachability tests | `flutter test test/ui_gaps_test.dart` | **6 passed**, 0 failed |
 | Frontend motion tests | `flutter test test/motion_test.dart` | **2 passed**, 0 failed |
+| Frontend pricing tests | `flutter test test/pricing_test.dart` | **5 passed**, 0 failed |
+| Frontend navigation-indicator tests | `flutter test test/nav_indicator_test.dart` | **5 passed**, 0 failed |
 | Frontend static analysis | `flutter analyze` | **No issues found** |
 | Clean-setup verification | `python scripts/clean_setup_check.py` | **24 / 24 steps passed** |
 | Manual test cases | see `docs/manual-test-cases.md` | **37 / 37 passed** |
 
-**Total automated checks: 389** (82 + 21 + 9 + 37 + 47 + 169 + 24), plus 37 manual cases.
+**Total automated checks: 399** (82 + 21 + 9 + 37 + 47 + 179 + 24), plus 37 manual cases.
 
 ---
 
@@ -144,10 +146,10 @@ This is the layer that answers "does every screen have real data behind it".
 
 ## 4. Frontend tests
 
-`flutter test` - 169 passed (8 widget + 45 responsive + 31 access-control + 16
+`flutter test` - 179 passed (8 widget + 45 responsive + 31 access-control + 16
 photo-upload + 9 dashboard + 8 applications + 8 profile + 7 invites + 8
-notifications + 7 songs + 14 role functions + 6 reachability + 2 motion).
-`flutter analyze` - no issues found.
+notifications + 7 songs + 14 role functions + 6 reachability + 2 motion + 5
+pricing + 5 navigation-indicator). `flutter analyze` - no issues found.
 
 | Test | What it covers |
 | --- | --- |
@@ -159,6 +161,18 @@ notifications + 7 songs + 14 role functions + 6 reachability + 2 motion).
 | `reset password screen validates matching passwords` | Mismatched passwords are rejected client-side |
 | `status chips render` | Status labels render in their expected states |
 | `MusikaApp boots to home` | The application starts and the home route renders |
+
+### Pricing tests — 5 passed
+
+`flutter test test/pricing_test.dart` covers the Year-1 model:
+
+- `bookingFee` clamps: ₱0 → ₱100, ₱6,000 → ₱180, ₱15,000 → ₱450,
+  ₱50,000 → ₱500.
+- The Pricing page shows the Year-1 prices, the fair-for-both-sides example and
+  the academic notice.
+- The calculator updates the fee, the venue total and the musician amount.
+- The calculator rejects a budget above ₱1,000,000.
+- The Pricing page lays out at phone width without overflow.
 
 **Visual regression baselines.** The render tools in `frontend/tool/` draw
 every designed screen to PNG baselines in `frontend/tool/preview/`:

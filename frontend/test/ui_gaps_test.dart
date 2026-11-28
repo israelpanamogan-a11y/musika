@@ -146,7 +146,10 @@ void main() {
       initialLocation: '/',
       routes: [
         for (final path in {'/', '/dashboard', '/gigs/mine', ...extraRoutes})
-          GoRoute(path: path, builder: (_, state) => AppShell(child: screen)),
+          GoRoute(
+            path: path,
+            builder: (_, state) => AppShell(child: PageBody(child: screen)),
+          ),
       ],
     );
     addTearDown(router.dispose);

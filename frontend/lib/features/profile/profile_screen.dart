@@ -15,6 +15,7 @@ import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
+import '../../core/widgets/pricing_widgets.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -192,6 +193,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             titleSize: 44,
             padding: const EdgeInsets.only(bottom: 26),
           ),
+          if (isArtist) ...[
+            const FreeForMusiciansBadge(),
+            const SizedBox(height: 18),
+          ],
           if (_error != null) ...[
             Text(_error!, style: const TextStyle(color: Color(0xFFFF9296))),
             const SizedBox(height: 10),

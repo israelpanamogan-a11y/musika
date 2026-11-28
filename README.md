@@ -39,6 +39,9 @@ both sides leave a review. Recruiters can also invite musicians directly.
 - Role-based dashboards
 - A single design system shared by every screen, built to the supplied
   high-fidelity mockups (dark canvas, mint accent, pill actions)
+- A public Year-1 pricing page (musicians free, Founding Venue Pass, featured
+  boosts, venue-only booking fee, optional plans, and a live fee calculator —
+  informational only; no money is processed)
 - Flutter web front end (mobile-friendly) and FastAPI + PostgreSQL back end
 - Seed data, automated tests, and documentation
 
@@ -315,7 +318,7 @@ flutter run -d chrome --no-pub --web-port 3000 --dart-define=API_BASE_URL=http:/
 | `frontend/lib/features/` | Screens: home, gigs, musicians, dashboard, profile, applications, invites, reviews, songs |
 | `frontend/assets/fonts/` | Inter variable font (bundled — no CDN dependency) |
 | `frontend/tool/` | Visual-regression renderer — see `docs/design-system.md` |
-| `docs/` | `diagrams.md`, `manual-test-cases.md`, `test-report.md`, `user-manual.md`, `design-system.md`, `academic-use-notice.md`, `lean-canvas.md`, `openapi.json` |
+| `docs/` | `system-plan.md`, `diagrams.md`, `manual-test-cases.md`, `test-report.md`, `user-manual.md`, `design-system.md`, `academic-use-notice.md`, `lean-canvas.md`, `business-model.md`, `openapi.json` |
 | `docs/usability/` | The complete usability test kit: plan, task scripts, consent form, note sheet, SUS form, results templates |
 | `docs/future-work/` | Deployment and launch work that is **not** part of this project |
 | `old files/` | **Prototype v1 (archived)** - the original Flask prototype, kept as evidence of the first iteration |
@@ -417,6 +420,8 @@ limiter · legal review for the Data Privacy Act · native mobile apps.
 | `docs/design-system.md` | Front-end design tokens, typography, and page anatomy |
 | `docs/academic-use-notice.md` | Statement that all data is fictional and no real personal data should be entered |
 | `docs/lean-canvas.md` | Background business concept (hypothetical — not implemented) |
+| `docs/business-model.md` | Business model & pricing (hypothetical — not implemented) |
+| `docs/system-plan.md` | The whole system plan: scope, roles, architecture, tests, and revenue model |
 | `docs/future-work/deploy.md` | Deployment and launch work that is out of scope |
 | `docs/openapi.json` | Generated OpenAPI specification |
 

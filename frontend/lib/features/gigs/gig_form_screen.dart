@@ -8,9 +8,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
+import '../../core/config/pricing_config.dart';
 import '../../core/theme/musika_theme.dart';
+import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
+import '../../core/widgets/pricing_widgets.dart';
 
 class GigFormScreen extends ConsumerStatefulWidget {
   final String? gigId;
@@ -223,14 +226,40 @@ class _GigFormScreenState extends ConsumerState<GigFormScreen> {
                         final budget = _FormField(
                           label: 'Budget (₱)',
                           required: true,
-                          child: TextFormField(
-                            controller: _budget,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(hintText: '3500', prefixText: '₱'),
-                            validator: (v) =>
-                                (v == null || double.tryParse(v.replaceAll(',', '')) == null || double.parse(v.replaceAll(',', '')) < 0)
-                                    ? 'Enter a valid budget'
-                                    : null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextFormField(
+                                controller: _budget,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: const InputDecoration(hintText: '3500', prefixText: '₱'),
+                                validator: (v) =>
+                                    (v == null || double.tryParse(v.replaceAll(',', '')) == null || double.parse(v.replaceAll(',', '')) < 0)
+                                        ? 'Enter a valid budget'
+                                        : null,
+                              ),
+                              const SizedBox(height: 7),
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _budget,
+                                builder: (context, value, _) {
+                                  final parsed = double.tryParse(value.text.replaceAll(',', '').trim());
+                                  final fee = parsed == null || parsed < 0 ? null : bookingFee(parsed);
+                                  return Text(
+                                    fee == null
+                                        ? 'Estimated Musika booking fee: ₱— (paid by the venue, informational only)'
+                                        : 'Estimated Musika booking fee: ${formatPeso(fee)} (paid by the venue, informational only)',
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 11.5,
+                                      height: 1.4,
+                                      color: MusikaColors.muted,
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 6),
+                              const AcademicPriceNotice(compact: true),
+                            ],
                           ),
                         );
                         final date = _FormField(

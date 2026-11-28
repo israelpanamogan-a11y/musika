@@ -12,6 +12,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/animated_results.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
@@ -25,6 +26,9 @@ class MyGigsScreen extends ConsumerStatefulWidget {
 
 class _MyGigsScreenState extends ConsumerState<MyGigsScreen> {
   Future<MusikaPage<Gig>>? _future;
+
+  /// Last page, used only to keep the filter counts stable while reloading.
+  MusikaPage<Gig>? _lastPage;
 
   /// Which status to show. Null means all of them.
   String? _filter;
@@ -65,22 +69,70 @@ class _MyGigsScreenState extends ConsumerState<MyGigsScreen> {
                 child: const Text('Post a gig'),
               ),
             ),
-            FutureBuilder<MusikaPage<Gig>>(
+            // Counts come from the last page so the tabs can stay outside the
+            // animated results and never move or dim.
+            Builder(
+              builder: (context) {
+                final lastGigs = _lastPage?.items ?? const <Gig>[];
+                final counts = <String, int>{
+                  'open': 0,
+                  'booked': 0,
+                  'completed': 0,
+                  'cancelled': 0,
+                };
+                for (final g in lastGigs) {
+                  counts[g.status] = (counts[g.status] ?? 0) + 1;
+                }
+
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilterPill(
+                      key: const Key('filter-all'),
+                      label: 'All',
+                      count: lastGigs.length,
+                      selected: _filter == null,
+                      onTap: () {
+                        setState(() => _filter = null);
+                        _reload();
+                      },
+                    ),
+                    for (final status in const [
+                      'open',
+                      'booked',
+                      'completed',
+                      'cancelled',
+                    ])
+                      FilterPill(
+                        key: Key('filter-$status'),
+                        label: status[0].toUpperCase() + status.substring(1),
+                        count: counts[status] ?? 0,
+                        selected: _filter == status,
+                        onTap: () {
+                          setState(() => _filter = status);
+                          _reload();
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+            AnimatedResults<MusikaPage<Gig>>(
               future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const LoadingView(label: 'Loading your gigs…');
-                }
-                if (snap.hasError) {
-                  final e = snap.error;
-                  return ErrorView(
-                    message: e is DioException
-                        ? parseDioError(e).message
-                        : 'Couldn\'t load your gigs.',
-                    onRetry: _reload,
-                  );
-                }
-                final gigs = snap.data!.items;
+              resultsKey: 'my-gigs|${_filter ?? 'all'}',
+              loadingLabel: 'Loading your gigs…',
+              isEmpty: (page) => page.items.isEmpty,
+              onData: (page) => setState(() => _lastPage = page),
+              errorBuilder: (context, error) => ErrorView(
+                message: error is DioException
+                    ? parseDioError(error).message
+                    : 'Couldn\'t load your gigs.',
+                onRetry: _reload,
+              ),
+              builder: (context, page) {
+                final gigs = page.items;
                 if (gigs.isEmpty) {
                   return EmptyView(
                     title: 'No gigs yet',
@@ -91,55 +143,16 @@ class _MyGigsScreenState extends ConsumerState<MyGigsScreen> {
                     ),
                   );
                 }
-
-                final counts = <String, int>{
-                  'open': 0,
-                  'booked': 0,
-                  'completed': 0,
-                  'cancelled': 0,
-                };
-                for (final g in gigs) {
-                  counts[g.status] = (counts[g.status] ?? 0) + 1;
-                }
-
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- the filter pills ---------------------------------
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        FilterPill(
-                          key: const Key('filter-all'),
-                          label: 'All',
-                          count: gigs.length,
-                          selected: _filter == null,
-                          onTap: () {
-                            setState(() => _filter = null);
-                            _reload();
-                          },
+                    for (var i = 0; i < gigs.length; i++)
+                      StaggeredReveal(
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _MyGigCard(gig: gigs[i]),
                         ),
-                        for (final status in const ['open', 'booked', 'completed', 'cancelled'])
-                          FilterPill(
-                            key: Key('filter-$status'),
-                            label: status[0].toUpperCase() + status.substring(1),
-                            count: counts[status] ?? 0,
-                            selected: _filter == status,
-                            onTap: () {
-                              setState(() => _filter = status);
-                              _reload();
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    // --- the gigs ------------------------------------------
-                    for (final g in gigs)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _MyGigCard(gig: g),
                       ),
                   ],
                 );

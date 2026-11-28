@@ -187,7 +187,12 @@ Future<void> pumpScreen(
   final dio = _fakeDio();
   final router = GoRouter(
     initialLocation: '/',
-    routes: [GoRoute(path: '/', builder: (_, _) => AppShell(child: screen))],
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => AppShell(child: PageBody(child: screen)),
+      ),
+    ],
   );
 
   await tester.pumpWidget(

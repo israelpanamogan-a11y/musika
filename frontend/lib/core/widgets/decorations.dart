@@ -12,13 +12,19 @@ import 'package:flutter/material.dart';
 import '../theme/musika_theme.dart';
 
 /// The row of mint bars that sits to the right of a page headline.
-class SoundWave extends StatelessWidget {
+///
+/// The bars drift like a quiet audio waveform. The motion is decorative, so it
+/// stops when the OS asks for reduced motion.
+class SoundWave extends StatefulWidget {
   final double width;
   final double height;
   final Color color;
 
   /// Number of bars. More bars means a finer wave.
   final int bars;
+
+  /// Tests turn this off so an endless ticker cannot block pumpAndSettle().
+  static bool animationsEnabled = true;
 
   const SoundWave({
     super.key,
@@ -29,36 +35,91 @@ class SoundWave extends StatelessWidget {
   });
 
   @override
+  State<SoundWave> createState() => _SoundWaveState();
+}
+
+class _SoundWaveState extends State<SoundWave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!SoundWave.animationsEnabled || reduceMotion) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => SizedBox(
-        width: width,
-        height: height,
-        child: CustomPaint(painter: _SoundWavePainter(color: color, bars: bars)),
+        width: widget.width,
+        height: widget.height,
+        child: CustomPaint(
+          painter: _SoundWavePainter(
+            color: widget.color,
+            bars: widget.bars,
+            animation: _controller,
+          ),
+        ),
       );
 }
 
 class _SoundWavePainter extends CustomPainter {
   final Color color;
   final int bars;
-  _SoundWavePainter({required this.color, required this.bars});
+  final Animation<double> animation;
+
+  _SoundWavePainter({
+    required this.color,
+    required this.bars,
+    required this.animation,
+  }) : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
     final step = size.width / bars;
     final barWidth = math.max(1.4, step * 0.42);
     final paint = Paint()..style = PaintingStyle.fill;
+    final phase = animation.value * math.pi * 2;
+
     for (var i = 0; i < bars; i++) {
       final t = i / (bars - 1);
       // Two overlapping waves give the irregular, hand-tuned look of the
-      // reference, with a soft fade towards both ends.
+      // reference, with a soft fade towards both ends. The phase shift makes
+      // the same shape drift sideways instead of changing its outline.
       final envelope = math.sin(t * math.pi);
       final wave = 0.55 +
-          0.30 * math.sin(t * math.pi * 5.2) +
-          0.15 * math.sin(t * math.pi * 11.7 + 1.1);
-      final h = (size.height * 0.16 + size.height * 0.84 * wave.abs() * envelope)
-          .clamp(3.0, size.height);
+          0.30 * math.sin(t * math.pi * 5.2 + phase) +
+          0.15 * math.sin(t * math.pi * 11.7 + 1.1 - phase * 1.35);
+      final pulse = 0.94 + 0.06 * math.sin(phase * 1.6 + t * math.pi);
+      final h =
+          (size.height * 0.16 + size.height * 0.84 * wave.abs() * envelope * pulse)
+              .clamp(3.0, size.height);
       final x = i * step + (step - barWidth) / 2;
       final y = (size.height - h) / 2;
-      paint.color = color.withValues(alpha: 0.18 + 0.42 * envelope);
+      paint.color = color.withValues(
+        alpha: (0.18 + 0.42 * envelope).clamp(0.0, 1.0),
+      );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(x, y, barWidth, h),
@@ -70,8 +131,8 @@ class _SoundWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SoundWavePainter old) =>
-      old.color != color || old.bars != bars;
+  bool shouldRepaint(covariant _SoundWavePainter old) =>
+      old.color != color || old.bars != bars || old.animation != animation;
 }
 
 /// The little squiggle in the corner of an "At a glance" tile.

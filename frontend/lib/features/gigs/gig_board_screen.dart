@@ -7,6 +7,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/animated_results.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
@@ -315,33 +316,38 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
           ),
           const SizedBox(height: 20),
 
-          FutureBuilder<MusikaPage<Gig>>(
+          AnimatedResults<MusikaPage<Gig>>(
             future: _future,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const LoadingView(label: 'Loading gigs…');
-              }
-              if (snap.hasError) {
-                final e = snap.error;
-                return ErrorView(
-                  message: e is DioException ? parseDioError(e).message : 'Couldn\'t load gigs. Please retry.',
-                  onRetry: _reload,
-                );
-              }
-              final page = snap.data!;
+            resultsKey:
+                '${_q.text}|${_location.text}|$_genre|$_openOnly|$_sort|$_offset',
+            loadingLabel: 'Loading gigs…',
+            isEmpty: (page) => page.items.isEmpty,
+            errorBuilder: (context, error) => ErrorView(
+              message: error is DioException
+                  ? parseDioError(error).message
+                  : 'Couldn\'t load gigs. Please retry.',
+              onRetry: _reload,
+            ),
+            builder: (context, page) {
               if (page.items.isEmpty) {
                 return EmptyView(
                   title: 'No gigs found',
                   hint: 'Try widening your search or clearing the filters.',
-                  action: TextButton(onPressed: _clearFilters, child: const Text('Clear filters')),
+                  action: TextButton(
+                    onPressed: _clearFilters,
+                    child: const Text('Clear filters'),
+                  ),
                 );
               }
               return Column(
                 children: [
                   for (var i = 0; i < page.items.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _OpportunityCard(gig: page.items[i]),
+                    StaggeredReveal(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _OpportunityCard(gig: page.items[i]),
+                      ),
                     ),
                   const SizedBox(height: 6),
                   Padding(
@@ -352,7 +358,9 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                       total: page.total,
                       unit: 'gigs',
                       onPrevious: () {
-                        setState(() => _offset = (_offset - _limit).clamp(0, page.total));
+                        setState(
+                          () => _offset = (_offset - _limit).clamp(0, page.total),
+                        );
                         _reload();
                       },
                       onNext: () {
@@ -366,7 +374,11 @@ class _GigBoardScreenState extends ConsumerState<GigBoardScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.music_note_outlined, size: 15, color: MusikaColors.accent),
+                        const Icon(
+                          Icons.music_note_outlined,
+                          size: 15,
+                          color: MusikaColors.accent,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Your next pivot gig could be right here.',

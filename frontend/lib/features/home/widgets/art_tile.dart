@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/musika_theme.dart';
 
+/// Vertical centre of the vinyl grooves, as a fraction of the tile height.
+///
+/// Shared so the painted rings and any button placed on top of them use the
+/// exact same centre.
+const double kArtRingCenterY = 0.46;
+
 /// Gradient "artwork" placeholders used where real photos are not yet
 /// uploaded (profile photos and song art land in Phase 8).
 class ArtTile extends StatelessWidget {
@@ -80,7 +86,7 @@ class _GroovesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.5, size.height * 0.46);
+    final center = Offset(size.width * 0.5, size.height * kArtRingCenterY);
     final maxR = size.longestSide * 0.62;
 
     canvas.drawCircle(

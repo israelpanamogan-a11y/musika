@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/musika_theme.dart';
+import '../../../core/widgets/filter_pill.dart';
 
 /// The "Find your people" panel: sound + place, the explore button and the
 /// genre pills, all inside one bordered card as the reference draws it.
@@ -128,7 +129,11 @@ class _SoundSearchPanelState extends State<SoundSearchPanel> {
               runSpacing: 8,
               children: [
                 for (final g in _genres)
-                  _GenrePill(label: g.$1, onTap: () => widget.onGenre(g.$2)),
+                  FilterPill(
+                    label: g.$1,
+                    selected: false,
+                    onTap: () => widget.onGenre(g.$2),
+                  ),
               ],
             ),
           ],
@@ -182,32 +187,3 @@ class _PanelField extends StatelessWidget {
       );
 }
 
-/// A quiet genre button that sits inside the search panel.
-class _GenrePill extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _GenrePill({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: MusikaColors.border),
-            ),
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                color: MusikaColors.muted,
-              ),
-            ),
-          ),
-        ),
-      );
-}

@@ -10,10 +10,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/auth_state.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
+import '../../core/config/pricing_config.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
+import '../../core/widgets/pricing_widgets.dart';
 
 class GigDetailScreen extends ConsumerStatefulWidget {
   final String gigId;
@@ -243,6 +245,10 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
 
           final facts = <Widget>[
             _Fact(label: 'Budget', value: formatPeso(g.budget)),
+            _Fact(
+              label: 'Booking fee (venue)',
+              value: formatPeso(bookingFee(g.budget)),
+            ),
             if (isOwner)
               _Fact(label: 'Status', child: StatusChip(status: g.status))
             else
@@ -333,6 +339,8 @@ class _GigDetailScreenState extends ConsumerState<GigDetailScreen> {
                           );
                         },
                       ),
+                      const SizedBox(height: 14),
+                      const AcademicPriceNotice(compact: true),
                       if (g.description.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         Text(
@@ -693,6 +701,18 @@ class _ApplicantCard extends StatelessWidget {
                   height: 1.5,
                   color: MusikaColors.text,
                 ),
+              ),
+            ),
+          ],
+          if (waiting) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Booking fee if you accept: ${formatPeso(bookingFee(gig.budget))} — paid by the venue, informational only.',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                height: 1.45,
+                color: MusikaColors.muted,
               ),
             ),
           ],

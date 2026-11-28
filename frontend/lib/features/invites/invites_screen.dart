@@ -11,6 +11,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/animated_results.dart';
 import '../../core/widgets/decorations.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
@@ -24,6 +25,9 @@ class InvitesScreen extends ConsumerStatefulWidget {
 
 class _InvitesScreenState extends ConsumerState<InvitesScreen> {
   Future<MusikaPage<Invite>>? _future;
+
+  /// Last page, used to keep the filter counts stable while reloading.
+  MusikaPage<Invite>? _lastPage;
 
   /// Which slice of the list to show. Null means "waiting" - the ones that
   /// still need an answer.
@@ -82,21 +86,61 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
             titleSize: 44,
             padding: const EdgeInsets.only(bottom: 26),
           ),
-          FutureBuilder<MusikaPage<Invite>>(
+          Builder(
+            builder: (context) {
+              final items = _lastPage?.items ?? const <Invite>[];
+              final counts = <String, int>{
+                'sent': 0,
+                'accepted': 0,
+                'declined': 0,
+              };
+              for (final i in items) {
+                counts[i.status] = (counts[i.status] ?? 0) + 1;
+              }
+
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilterPill(
+                    key: const Key('filter-waiting'),
+                    label: isMusician ? 'Waiting' : 'Sent',
+                    count: counts['sent'] ?? 0,
+                    selected: _filter == null,
+                    onTap: () => setState(() => _filter = null),
+                  ),
+                  FilterPill(
+                    key: const Key('filter-accepted'),
+                    label: 'Accepted',
+                    count: counts['accepted'] ?? 0,
+                    selected: _filter == 'accepted',
+                    onTap: () => setState(() => _filter = 'accepted'),
+                  ),
+                  FilterPill(
+                    key: const Key('filter-declined'),
+                    label: 'Declined',
+                    count: counts['declined'] ?? 0,
+                    selected: _filter == 'declined',
+                    onTap: () => setState(() => _filter = 'declined'),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+          AnimatedResults<MusikaPage<Invite>>(
             future: _future,
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const LoadingView(label: 'Loading invites…');
-              }
-              if (snap.hasError) {
-                return ErrorView(
-                  message: snap.error is DioException
-                      ? parseDioError(snap.error! as DioException).message
-                      : 'Couldn\'t load invites.',
-                  onRetry: _reload,
-                );
-              }
-              final page = snap.data!;
+            resultsKey: 'invites|${_filter ?? 'waiting'}|$isMusician',
+            loadingLabel: 'Loading invites…',
+            isEmpty: (page) => page.items.isEmpty,
+            onData: (page) => setState(() => _lastPage = page),
+            errorBuilder: (context, error) => ErrorView(
+              message: error is DioException
+                  ? parseDioError(error).message
+                  : 'Couldn\'t load invites.',
+              onRetry: _reload,
+            ),
+            builder: (context, page) {
               if (page.items.isEmpty) {
                 return EmptyView(
                   title: 'No invites',
@@ -110,14 +154,6 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
                 );
               }
 
-              final counts = <String, int>{
-                'sent': 0,
-                'accepted': 0,
-                'declined': 0,
-              };
-              for (final i in page.items) {
-                counts[i.status] = (counts[i.status] ?? 0) + 1;
-              }
               final visible = _filter == null
                   ? page.items.where((i) => i.status == 'sent').toList()
                   : page.items.where((i) => i.status == _filter).toList();
@@ -125,51 +161,24 @@ class _InvitesScreenState extends ConsumerState<InvitesScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // --- the filter pills ------------------------------------
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      FilterPill(
-                        key: const Key('filter-waiting'),
-                        label: isMusician ? 'Waiting' : 'Sent',
-                        count: counts['sent'] ?? 0,
-                        selected: _filter == null,
-                        onTap: () => setState(() => _filter = null),
-                      ),
-                      FilterPill(
-                        key: const Key('filter-accepted'),
-                        label: 'Accepted',
-                        count: counts['accepted'] ?? 0,
-                        selected: _filter == 'accepted',
-                        onTap: () => setState(() => _filter = 'accepted'),
-                      ),
-                      FilterPill(
-                        key: const Key('filter-declined'),
-                        label: 'Declined',
-                        count: counts['declined'] ?? 0,
-                        selected: _filter == 'declined',
-                        onTap: () => setState(() => _filter = 'declined'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-
-                  // --- the list --------------------------------------------
                   if (visible.isEmpty)
                     const EmptyView(
                       title: 'Nothing here',
                       hint: 'No invites with that status yet.',
                     )
                   else
-                    for (final invite in visible)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _InviteCard(
-                          invite: invite,
-                          isMusician: isMusician,
-                          onAccept: () => _respond(invite.id, 'accept'),
-                          onDecline: () => _respond(invite.id, 'decline'),
+                    for (var i = 0; i < visible.length; i++)
+                      StaggeredReveal(
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _InviteCard(
+                            invite: visible[i],
+                            isMusician: isMusician,
+                            onAccept: () => _respond(visible[i].id, 'accept'),
+                            onDecline: () =>
+                                _respond(visible[i].id, 'decline'),
+                          ),
                         ),
                       ),
                 ],

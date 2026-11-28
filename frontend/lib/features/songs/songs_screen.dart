@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
+import '../../core/widgets/animated_results.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
@@ -65,64 +66,65 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
   @override
   Widget build(BuildContext context) => pagePadding(
         maxWidth: 1180,
-        child: FutureBuilder<MusikaPage<Musician>>(
-          future: _artists,
-          builder: (context, snap) {
-            if (snap.connectionState == ConnectionState.waiting) {
-              return const LoadingView(label: 'Loading music…');
-            }
-            if (snap.hasError) {
-              final e = snap.error;
-              return ErrorView(
-                message: e is DioException ? parseDioError(e).message : 'Couldn\'t load music. Please retry.',
-                onRetry: _load,
-              );
-            }
-            final artists = snap.data!.items;
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHead(
+              eyebrow: 'Fresh from the community',
+              title: 'Discover music',
+              subtitle:
+                  'Original tracks from independent artists on Musika. Your next favorite starts here.',
+              titleSize: 44,
+              padding: const EdgeInsets.only(bottom: 26),
+              action: ElevatedButton(
+                key: const Key('publishSong'),
+                onPressed: () => context.go('/signup'),
+                child: const Text('Publish a song'),
+              ),
+            ),
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            // --- the genre tabs ----------------------------------------
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
               children: [
-                PageHead(
-                  eyebrow: 'Fresh from the community',
-                  title: 'Discover music',
-                  subtitle: 'Original tracks from independent artists on Musika. Your next favorite starts here.',
-                  titleSize: 44,
-                  padding: const EdgeInsets.only(bottom: 26),
-                  action: ElevatedButton(
-                    key: const Key('publishSong'),
-                    onPressed: () => context.go('/signup'),
-                    child: const Text('Publish a song'),
+                for (final label in _filters.keys)
+                  FilterPill(
+                    key: Key(
+                      'filter-${label.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '-')}',
+                    ),
+                    label: label,
+                    selected: _filter == label,
+                    onTap: () => setState(() => _filter = label),
                   ),
-                ),
+              ],
+            ),
+            const SizedBox(height: 22),
 
-                // --- the genre pills -------------------------------------
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final label in _filters.keys)
-                      FilterPill(
-                        key: Key('filter-${label.toLowerCase().replaceAll(RegExp(r'[^a-z]+'), '-')}'),
-                        label: label,
-                        selected: _filter == label,
-                        onTap: () => setState(() => _filter = label),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-
-                // --- the tracks -------------------------------------------
-                if (artists.isEmpty)
-                  const EmptyView(
+            // --- the tracks --------------------------------------------
+            AnimatedResults<MusikaPage<Musician>>(
+              future: _artists,
+              resultsKey: 'songs|$_filter',
+              loadingLabel: 'Loading music…',
+              isEmpty: (page) => page.items.isEmpty,
+              errorBuilder: (context, error) => ErrorView(
+                message: error is DioException
+                    ? parseDioError(error).message
+                    : 'Couldn\'t load music. Please retry.',
+                onRetry: _load,
+              ),
+              builder: (context, page) {
+                final artists = page.items;
+                if (artists.isEmpty) {
+                  return const EmptyView(
                     title: 'No tracks yet',
                     hint: 'Be the first to publish a song.',
-                  )
-                else
-                  _SongGrid(artists: _visible(artists)),
-              ],
-            );
-          },
+                  );
+                }
+                return _SongGrid(artists: _visible(artists));
+              },
+            ),
+          ],
         ),
       );
 }
@@ -163,10 +165,13 @@ class _SongGrid extends StatelessWidget {
             crossAxisSpacing: 16,
             mainAxisExtent: extent,
           ),
-          itemBuilder: (_, i) => SongCard(
-            artist: artists[i],
+          itemBuilder: (_, i) => StaggeredReveal(
             index: i,
-            artworkHeight: artworkHeight,
+            child: SongCard(
+              artist: artists[i],
+              index: i,
+              artworkHeight: artworkHeight,
+            ),
           ),
         );
       },

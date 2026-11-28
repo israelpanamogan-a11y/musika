@@ -40,7 +40,7 @@ class SongCard extends StatelessWidget {
   ];
 
   /// The artwork, with the vinyl grooves, the waveform floor and the play
-/// button the reference centres on every track.
+  /// button the reference centres on every track.
   Widget _artwork() {
     final stack = LayoutBuilder(
       builder: (context, c) => Stack(
@@ -51,8 +51,10 @@ class SongCard extends StatelessWidget {
             radius: BorderRadius.circular(12),
             rings: true,
           ),
-          Align(
-            alignment: const Alignment(0, -0.16),
+          // Centre the 42 px button on the same point as the painted grooves.
+          Positioned(
+            left: c.maxWidth / 2 - 21,
+            top: c.maxHeight * kArtRingCenterY - 21,
             child: Container(
               width: 42,
               height: 42,
@@ -87,7 +89,9 @@ class SongCard extends StatelessWidget {
     );
 
     final height = artworkHeight;
-    return height == null ? AspectRatio(aspectRatio: 1, child: stack) : SizedBox(height: height, child: stack);
+    return height == null
+        ? AspectRatio(aspectRatio: 1, child: stack)
+        : SizedBox(height: height, child: stack);
   }
 
   @override

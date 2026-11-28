@@ -206,10 +206,13 @@ Demo account: **sunset@bar.ph** / `password123`
 | Genre needed | e.g. Acoustic, Band, DJ |
 | Location | e.g. Makati |
 | Date | The performance date |
-| Budget | In pesos (₱) |
+| Budget | In pesos (₱). The live note under the field shows the proposed venue booking fee. |
 | Description | Set length, equipment, what you need |
 
 → **Post gig**. The gig appears on the gig board immediately.
+
+> The booking-fee note is informational only. The academic prototype does not
+> process or store money.
 
 ### 4.2 Manage your gigs
 
@@ -263,6 +266,29 @@ own photo (JPEG, PNG or WebP, up to 2 MB) — musicians see it next to your
 name when they apply to your gig. Click **Upload photo**, pick a file, and it
 uploads straight away. **Remove** clears it.
 
+### 4.7 Pricing (informational)
+
+Open **Pricing** in the header or footer. The Year-1 model is:
+
+- **Musicians are free** and keep 100% of the agreed gig fee.
+- **Founding Venue Pass — ₱299 one-time** in Months 1–2 (founding badge +
+  2 free 7-day boosts, worth ₱398).
+- **Boosts from Month 3:** ₱199 for 7 days, ₱499 for 30 days, ₱299 for a genre
+  spotlight. A boost with zero applications in 7 days gets a free extra week.
+- **Booking fee from Month 6:** 3% of the budget, minimum ₱100, maximum ₱500,
+  paid by the venue only. Refunded if the gig is cancelled.
+- **Optional plans later:** Musician Pro ₱99/month, Venue Starter ₱499/month,
+  Venue Pro ₱999/month, Recruiter ₱799/month.
+- **Later:** in-app payment at 3% venue + 2% musician, first 3 musician gigs
+  free, after about 50+ bookings a month.
+
+The **booking fee calculator** on the Pricing page shows the fee, the total
+the venue pays and what the musician receives. The post-a-gig budget field and
+the gig detail page also show the estimated fee.
+
+> Every price is proposed. The academic prototype does not process or store
+> money.
+
 ---
 
 ## 5. Recruiter guide
@@ -308,6 +334,7 @@ file, and it uploads straight away. **Remove** clears it.
 | Musician directory | `/musicians` | Browse and filter musicians |
 | Musician profile | `/musicians/:id` | View a musician, their reviews, and send an invite |
 | Discover music | `/songs` | Browse tracks from the community |
+| Pricing | `/pricing` | Year-1 prices, fee calculator, and the academic notice |
 | Dashboard | `/dashboard` | Role-specific counts, recent activity, and your photo |
 | My applications | `/applications/mine` | Track and withdraw applications |
 | My profile | `/profile/me` | Edit your profile and upload your photo - artist fields for musicians, name / location / about for venues and labels |

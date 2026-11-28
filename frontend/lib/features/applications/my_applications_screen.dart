@@ -11,6 +11,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/api/models.dart';
 import '../../core/theme/musika_theme.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/animated_results.dart';
 import '../../core/widgets/filter_pill.dart';
 import '../../core/widgets/musika_widgets.dart';
 import '../../core/widgets/page_head.dart';
@@ -23,6 +24,9 @@ class MyApplicationsScreen extends ConsumerStatefulWidget {
 
 class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
   Future<MusikaPage<GigApplication>>? _future;
+
+  /// Last page, used to keep the filter counts stable while reloading.
+  MusikaPage<GigApplication>? _lastPage;
 
   /// Which slice of the list to show. Null means "all".
   String? _filter;
@@ -72,21 +76,64 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
               titleSize: 44,
               padding: EdgeInsets.only(bottom: 26),
             ),
-            FutureBuilder<MusikaPage<GigApplication>>(
+            Builder(
+              builder: (context) {
+                final items = _lastPage?.items ?? const <GigApplication>[];
+                String bucket(GigApplication a) =>
+                    a.gigStatus == 'completed' ? 'completed' : a.status;
+                final counts = <String, int>{
+                  'pending': 0,
+                  'accepted': 0,
+                  'rejected': 0,
+                  'completed': 0,
+                  'withdrawn': 0,
+                };
+                for (final a in items) {
+                  counts[bucket(a)] = (counts[bucket(a)] ?? 0) + 1;
+                }
+
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilterPill(
+                      key: const Key('filter-all'),
+                      label: 'All',
+                      count: items.length,
+                      selected: _filter == null,
+                      onTap: () => setState(() => _filter = null),
+                    ),
+                    for (final status in const [
+                      'pending',
+                      'accepted',
+                      'rejected',
+                      'completed',
+                    ])
+                      FilterPill(
+                        key: Key('filter-$status'),
+                        label: _label(status),
+                        count: counts[status] ?? 0,
+                        selected: _filter == status,
+                        onTap: () => setState(() => _filter = status),
+                      ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 22),
+            AnimatedResults<MusikaPage<GigApplication>>(
               future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const LoadingView(label: 'Loading applications…');
-                }
-                if (snap.hasError) {
-                  return ErrorView(
-                    message: snap.error is DioException
-                        ? parseDioError(snap.error! as DioException).message
-                        : 'Couldn\'t load applications.',
-                    onRetry: _reload,
-                  );
-                }
-                final page = snap.data!;
+              resultsKey: 'applications|${_filter ?? 'all'}',
+              loadingLabel: 'Loading applications…',
+              isEmpty: (page) => page.items.isEmpty,
+              onData: (page) => setState(() => _lastPage = page),
+              errorBuilder: (context, error) => ErrorView(
+                message: error is DioException
+                    ? parseDioError(error).message
+                    : 'Couldn\'t load applications.',
+                onRetry: _reload,
+              ),
+              builder: (context, page) {
                 if (page.items.isEmpty) {
                   return EmptyView(
                     title: 'No applications yet',
@@ -103,16 +150,6 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                 // can find the gigs they can now review.
                 String bucket(GigApplication a) =>
                     a.gigStatus == 'completed' ? 'completed' : a.status;
-                final counts = <String, int>{
-                  'pending': 0,
-                  'accepted': 0,
-                  'rejected': 0,
-                  'completed': 0,
-                  'withdrawn': 0,
-                };
-                for (final a in page.items) {
-                  counts[bucket(a)] = (counts[bucket(a)] ?? 0) + 1;
-                }
                 final visible = _filter == null
                     ? page.items
                     : page.items.where((a) => bucket(a) == _filter).toList();
@@ -120,46 +157,23 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // --- the filter pills ---------------------------------
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        FilterPill(
-                          key: const Key('filter-all'),
-                          label: 'All',
-                          count: page.items.length,
-                          selected: _filter == null,
-                          onTap: () => setState(() => _filter = null),
-                        ),
-                        for (final status in const ['pending', 'accepted', 'rejected', 'completed'])
-                          FilterPill(
-                            key: Key('filter-$status'),
-                            label: _label(status),
-                            count: counts[status] ?? 0,
-                            selected: _filter == status,
-                            onTap: () => setState(() => _filter = status),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    // --- the list ------------------------------------------
                     if (visible.isEmpty)
                       const EmptyView(
                         title: 'Nothing here',
                         hint: 'No applications with that status yet.',
                       )
                     else
-                      for (final a in visible)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _ApplicationCard(
-                            application: a,
-                            onWithdraw: () => _withdraw(a.id),
+                      for (var i = 0; i < visible.length; i++)
+                        StaggeredReveal(
+                          index: i,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _ApplicationCard(
+                              application: visible[i],
+                              onWithdraw: () => _withdraw(visible[i].id),
+                            ),
                           ),
                         ),
-
                     const SizedBox(height: 14),
                     ElevatedButton(
                       onPressed: () => context.go('/gigs'),

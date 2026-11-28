@@ -8,6 +8,7 @@ import '../../core/theme/musika_theme.dart';
 import '../../core/widgets/musika_widgets.dart';
 import 'sections/gigs_band.dart';
 import 'sections/hero_section.dart';
+import 'sections/pricing_teaser.dart';
 import 'sections/search_section.dart';
 import 'sections/songs_band.dart';
 import 'sections/talent_section.dart';
@@ -198,6 +199,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             );
           },
         ),
+
+        // ---------------- Pricing teaser ----------------
+        PricingTeaserBand(onSeePricing: () => context.go('/pricing')),
 
         // ---------------- Join ----------------
         JoinCtaBand(onJoin: () => context.go('/signup')),
